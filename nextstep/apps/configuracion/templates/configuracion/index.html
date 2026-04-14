@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Configuración - Next Step{% endblock %}
+
+{% block page_title %}Configuración{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Tarjetas de resumen -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+        <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white card-hover">
+            <i class="fas fa-tags text-3xl mb-3"></i>
+            <p class="text-sm opacity-90">Tipos de Gasto</p>
+            <p class="text-2xl font-bold mt-2">{{ total_tipos }}</p>
+            <p class="text-xs opacity-75 mt-1">{{ tipos_activos }} activos</p>
+            <a href="{% url 'configuracion:tipos_gasto' %}" class="inline-block mt-3 text-sm opacity-75 hover:opacity-100">Gestionar →</a>
+        </div>
+        
+        <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white card-hover">
+            <i class="fas fa-list-ul text-3xl mb-3"></i>
+            <p class="text-sm opacity-90">Items de Gasto</p>
+            <p class="text-2xl font-bold mt-2">{{ total_items }}</p>
+            <a href="{% url 'configuracion:items_gasto' %}" class="inline-block mt-3 text-sm opacity-75 hover:opacity-100">Gestionar →</a>
+        </div>
+        
+        <div class="bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white card-hover">
+            <i class="fas fa-credit-card text-3xl mb-3"></i>
+            <p class="text-sm opacity-90">Métodos de Pago</p>
+            <p class="text-2xl font-bold mt-2">{{ total_metodos }}</p>
+            <p class="text-xs opacity-75 mt-1">{{ metodos_activos }} activos</p>
+            <a href="{% url 'configuracion:metodos_pago' %}" class="inline-block mt-3 text-sm opacity-75 hover:opacity-100">Gestionar →</a>
+        </div>
+        
+        <div class="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-xl shadow-lg p-6 text-white card-hover">
+            <i class="fas fa-money-bill-wave text-3xl mb-3"></i>
+            <p class="text-sm opacity-90">Ingresos</p>
+            <p class="text-2xl font-bold mt-2">{{ total_ingresos }}</p>
+            <a href="{% url 'configuracion:ingresos' %}" class="inline-block mt-3 text-sm opacity-75 hover:opacity-100">Gestionar →</a>
+        </div>
+        
+        <div class="bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-xl shadow-lg p-6 text-white card-hover">
+            <i class="fas fa-bullseye text-3xl mb-3"></i>
+            <p class="text-sm opacity-90">Tipos de Meta</p>
+            <p class="text-2xl font-bold mt-2">{{ total_tipos_meta|default:0 }}</p>
+            <p class="text-xs opacity-75 mt-1">{{ activos_tipos_meta|default:0 }} activos</p>
+            <a href="{% url 'configuracion:tipo_meta_list' %}" class="inline-block mt-3 text-sm opacity-75 hover:opacity-100">Gestionar →</a>
+        </div>
+        <!-- En el grid de tarjetas, agrega esta nueva tarjeta -->
+<div class="bg-gradient-to-r from-red-500 to-red-600 rounded-xl shadow-lg p-6 text-white card-hover">
+    <i class="fas fa-bell text-3xl mb-3"></i>
+    <p class="text-sm opacity-90">Alertas</p>
+    <p class="text-2xl font-bold mt-2">{{ total_alertas|default:0 }}</p>
+    <p class="text-xs opacity-75 mt-1">Configuraciones activas</p>
+    <a href="{% url 'configuracion:alertas_configuracion' %}" class="inline-block mt-3 text-sm opacity-75 hover:opacity-100">Configurar →</a>
+</div>
+    </div>
+    
+    <!-- Acciones rápidas -->
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <h2 class="text-lg font-semibold mb-4">⚡ Acciones Rápidas</h2>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <a href="{% url 'configuracion:tipos_gasto' %}" class="text-center p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
+                <i class="fas fa-tags text-blue-600 text-xl mb-1 block"></i>
+                <span class="text-xs">Tipos de Gasto</span>
+            </a>
+            <a href="{% url 'configuracion:items_gasto' %}" class="text-center p-3 bg-green-50 rounded-lg hover:bg-green-100 transition">
+                <i class="fas fa-list-ul text-green-600 text-xl mb-1 block"></i>
+                <span class="text-xs">Items de Gasto</span>
+            </a>
+            <a href="{% url 'configuracion:metodos_pago' %}" class="text-center p-3 bg-purple-50 rounded-lg hover:bg-purple-100 transition">
+                <i class="fas fa-credit-card text-purple-600 text-xl mb-1 block"></i>
+                <span class="text-xs">Métodos de Pago</span>
+            </a>
+            <a href="{% url 'configuracion:ingresos' %}" class="text-center p-3 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition">
+                <i class="fas fa-money-bill-wave text-yellow-600 text-xl mb-1 block"></i>
+                <span class="text-xs">Ingresos</span>
+            </a>
+            <a href="{% url 'configuracion:tipo_meta_list' %}" class="text-center p-3 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition">
+                <i class="fas fa-bullseye text-indigo-600 text-xl mb-1 block"></i>
+                <span class="text-xs">Tipos de Meta</span>
+            </a>
+            <a href="{% url 'configuracion:alertas_configuracion' %}" class="text-center p-3 bg-red-50 rounded-lg hover:bg-red-100 transition">
+    <i class="fas fa-bell text-red-600 text-xl mb-1 block"></i>
+    <span class="text-xs">Alertas</span>
+</a>
+        </div>
+    </div>
+    
+    <!-- Tabla de Tipos de Meta (vista rápida) -->
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-500 to-indigo-600 px-6 py-4 flex justify-between items-center">
+            <h2 class="text-xl font-semibold text-white">🎯 Tipos de Meta Recientes</h2>
+            <a href="{% url 'configuracion:tipo_meta_list' %}" class="text-white text-sm hover:underline">Ver todos →</a>
+        </div>
+        <div class="p-4">
+            {% if tipos %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for tipo in tipos|slice:":6" %}
+                <div class="border rounded-lg p-3 flex items-center gap-3" style="border-left: 4px solid {{ tipo.color }}">
+                    <span class="text-2xl">{{ tipo.icono }}</span>
+                    <div class="flex-1">
+                        <h3 class="font-semibold">{{ tipo.nombre }}</h3>
+                        <p class="text-xs text-gray-500">Orden: {{ tipo.orden }}</p>
+                    </div>
+                    <span class="text-xs px-2 py-1 rounded-full {% if tipo.activo %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">
+                        {{ tipo.activo|yesno:"Activo,Inactivo" }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-center text-gray-500 py-8">No hay tipos de meta configurados</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .card-hover {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-hover:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 20px 25px -12px rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}

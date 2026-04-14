@@ -1,0 +1,492 @@
+<!-- apps/metas/templates/metas/timeline_meta.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ meta.nombre }} - Timeline</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .meta-info {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .meta-info-item {
+            background: #f8f9fa;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+        }
+        
+        .progreso-global {
+            margin-top: 20px;
+        }
+        
+        .progreso-bar {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 25px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .progreso-fill {
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        /* Navegación del Timeline */
+        .timeline-nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .timeline-btn {
+            background: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        .timeline-btn.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .timeline-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Contenedor del Timeline */
+        .timeline-container {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .timeline-line {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #e0e0e0, #3498db, #2ecc71, #e0e0e0);
+            transform: translateY(-50%);
+            border-radius: 4px;
+        }
+        
+        .timeline-slides {
+            position: relative;
+            display: flex;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            gap: 30px;
+            padding: 20px 10px;
+            scroll-snap-type: x mandatory;
+        }
+        
+        .timeline-slides::-webkit-scrollbar {
+            height: 8px;
+        }
+        
+        .timeline-slides::-webkit-scrollbar-track {
+            background: #e9ecef;
+            border-radius: 10px;
+        }
+        
+        .timeline-slides::-webkit-scrollbar-thumb {
+            background: #3498db;
+            border-radius: 10px;
+        }
+        
+        /* Slide */
+        .timeline-slide {
+            min-width: 350px;
+            flex: 1;
+            scroll-snap-align: start;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .timeline-slide:hover {
+            transform: translateY(-5px);
+        }
+        
+        .slide-header {
+            padding: 20px;
+            color: white;
+        }
+        
+        .slide-header.completado {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        
+        .slide-header.en_progreso {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+        }
+        
+        .slide-header.pendiente {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+        }
+        
+        .slide-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .slide-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .slide-progreso {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+        
+        .slide-progreso-bar {
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+            height: 6px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        
+        .slide-progreso-fill {
+            background: white;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .slide-content {
+            padding: 20px;
+        }
+        
+        .slide-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+        
+        .slide-descripcion {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+        
+        /* Tareas dentro del slide */
+        .tareas-lista {
+            margin-top: 15px;
+        }
+        
+        .tarea-item-timeline {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .tarea-check {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+        }
+        
+        .tarea-check.completada {
+            background: #2ecc71;
+            color: white;
+        }
+        
+        .tarea-check.pendiente {
+            background: #e9ecef;
+            color: #95a5a6;
+        }
+        
+        .tarea-nombre-timeline {
+            flex: 1;
+            font-size: 0.85rem;
+        }
+        
+        .tarea-progreso-timeline {
+            font-size: 0.7rem;
+            color: #7f8c8d;
+        }
+        
+        /* Botones de navegación */
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .nav-btn {
+            background: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        .nav-btn:hover {
+            background: #3498db;
+            color: white;
+        }
+        
+        .btn-volver {
+            display: inline-block;
+            background: #95a5a6;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            .timeline-slide {
+                min-width: 280px;
+            }
+            
+            .meta-info {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 {{ meta.nombre }} - Timeline</h1>
+            <p>{{ meta.descripcion }}</p>
+            
+            <div class="meta-info">
+                <div class="meta-info-item">
+                    {% if meta.prioridad == 1 %}🔴 Alta
+                    {% elif meta.prioridad == 2 %}🟡 Media
+                    {% else %}🟢 Baja{% endif %}
+                </div>
+                {% if meta.fecha_inicio %}
+                <div class="meta-info-item">📅 Inicio: {{ meta.fecha_inicio|date:"d/m/Y" }}</div>
+                {% endif %}
+                {% if meta.fecha_fin %}
+                <div class="meta-info-item">🎯 Fin: {{ meta.fecha_fin|date:"d/m/Y" }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="progreso-global">
+                <div>📊 Progreso General: {{ progreso_meta }}%</div>
+                <div class="progreso-bar">
+                    <div class="progreso-fill" id="progreso-global-fill" style="width: {{ progreso_meta }}%">
+                        {{ progreso_meta }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navegación por filtros -->
+        <div class="timeline-nav">
+            <button class="timeline-btn active" data-filtro="todos">📋 Todos</button>
+            <button class="timeline-btn" data-filtro="completado">✅ Completados</button>
+            <button class="timeline-btn" data-filtro="en_progreso">🔄 En progreso</button>
+            <button class="timeline-btn" data-filtro="pendiente">⏳ Pendientes</button>
+        </div>
+        
+        <!-- Timeline Slider -->
+        <div class="timeline-container">
+            <div class="timeline-line"></div>
+            <div class="timeline-slides" id="timeline-slides">
+                {% for objetivo in timeline_data %}
+                <div class="timeline-slide" data-estado="{{ objetivo.estado }}" data-id="{{ objetivo.id }}">
+                    <div class="slide-header {{ objetivo.estado }}">
+                        <div class="slide-icon">{{ objetivo.icono }}</div>
+                        <div class="slide-title">{{ objetivo.nombre }}</div>
+                        <div class="slide-progreso">
+                            Progreso: {{ objetivo.progreso }}%
+                            <div class="slide-progreso-bar">
+                                <div class="slide-progreso-fill" style="width: {{ objetivo.progreso }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="slide-content">
+                        <div class="slide-info">
+                            {% if objetivo.prioridad == 1 %}
+                            <span>🔴 Alta prioridad</span>
+                            {% elif objetivo.prioridad == 2 %}
+                            <span>🟡 Media prioridad</span>
+                            {% else %}
+                            <span>🟢 Baja prioridad</span>
+                            {% endif %}
+                            
+                            {% if objetivo.tipo %}
+                            <span>
+                                {% if objetivo.tipo == 'financiero' %}💰 Financiero
+                                {% elif objetivo.tipo == 'personal' %}👤 Personal
+                                {% elif objetivo.tipo == 'profesional' %}💼 Profesional
+                                {% elif objetivo.tipo == 'educativo' %}📚 Educativo
+                                {% elif objetivo.tipo == 'salud' %}💪 Salud
+                                {% else %}⭐ {{ objetivo.tipo|capfirst }}
+                                {% endif %}
+                            </span>
+                            {% endif %}
+                        </div>
+                        
+                        {% if objetivo.descripcion %}
+                        <div class="slide-descripcion">{{ objetivo.descripcion|truncatechars:100 }}</div>
+                        {% endif %}
+                        
+                        <div class="tareas-lista">
+                            <strong>📋 Tareas ({{ objetivo.tareas|length }})</strong>
+                            {% for tarea in objetivo.tareas %}
+                            <div class="tarea-item-timeline">
+                                <div class="tarea-check {% if tarea.completada %}completada{% else %}pendiente{% endif %}">
+                                    {% if tarea.completada %}✓{% else %}○{% endif %}
+                                </div>
+                                <div class="tarea-nombre-timeline">{{ tarea.nombre }}</div>
+                                <div class="tarea-progreso-timeline">{{ tarea.progreso }}%</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Botones de navegación del slider -->
+        <div class="nav-buttons">
+            <button class="nav-btn" onclick="moverSlider(-1)">◀ Anterior</button>
+            <button class="nav-btn" onclick="moverSlider(1)">Siguiente ▶</button>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="{% url 'metas:detalle' meta.id %}" class="btn-volver">← Volver a Detalle</a>
+            <a href="{% url 'metas:index' %}" class="btn-volver" style="background: #9b59b6; margin-left: 10px;">🏠 Metas</a>
+        </div>
+    </div>
+    
+    <script>
+        let currentIndex = 0;
+        const slidesContainer = document.getElementById('timeline-slides');
+        const slides = document.querySelectorAll('.timeline-slide');
+        
+        function moverSlider(direccion) {
+            if (!slidesContainer) return;
+            const slideWidth = slides[0]?.offsetWidth + 30 || 380;
+            currentIndex += direccion;
+            if (currentIndex < 0) currentIndex = 0;
+            if (currentIndex >= slides.length) currentIndex = slides.length - 1;
+            slidesContainer.scrollTo({
+                left: currentIndex * slideWidth,
+                behavior: 'smooth'
+            });
+        }
+        
+        // Filtro de objetivos
+        const filtros = document.querySelectorAll('.timeline-btn');
+        filtros.forEach(btn => {
+            btn.addEventListener('click', function() {
+                filtros.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const filtro = this.getAttribute('data-filtro');
+                slides.forEach(slide => {
+                    if (filtro === 'todos') {
+                        slide.style.display = 'block';
+                    } else {
+                        const estado = slide.getAttribute('data-estado');
+                        slide.style.display = estado === filtro ? 'block' : 'none';
+                    }
+                });
+                currentIndex = 0;
+                slidesContainer.scrollTo({ left: 0, behavior: 'smooth' });
+            });
+        });
+        
+        // Actualizar progreso desde API (opcional)
+        async function actualizarProgreso() {
+            try {
+                const response = await fetch(`/metas/api/progreso-meta/{{ meta.id }}/`);
+                const data = await response.json();
+                if (data.success) {
+                    document.getElementById('progreso-global-fill').style.width = `${data.progreso}%`;
+                    document.getElementById('progreso-global-fill').textContent = `${data.progreso}%`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        // Actualizar cada 30 segundos
+        setInterval(actualizarProgreso, 30000);
+    </script>
+</body>
+</html>

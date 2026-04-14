@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Checklist</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+        }
+        
+        .btn-group {
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            display: inline-block;
+            margin: 0 5px;
+            transition: transform 0.2s;
+        }
+        
+        .btn-volver {
+            background: #3498db;
+            color: white;
+        }
+        
+        .btn-checklist {
+            background: #2ecc71;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .dia-card {
+            background: white;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        .dia-header {
+            background: #3498db;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .dia-fecha {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .dia-progreso {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .tareas-list {
+            list-style: none;
+        }
+        
+        .tarea-item {
+            padding: 12px 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .tarea-item:last-child {
+            border-bottom: none;
+        }
+        
+        .tarea-check {
+            font-size: 1.2rem;
+        }
+        
+        .tarea-check.completada {
+            color: #2ecc71;
+        }
+        
+        .tarea-check.pendiente {
+            color: #e74c3c;
+        }
+        
+        .tarea-nombre {
+            flex: 1;
+        }
+        
+        .tarea-meta {
+            font-size: 0.75rem;
+            color: #7f8c8d;
+            margin-top: 4px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            background: white;
+            border-radius: 20px;
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .dia-header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+            .btn-group {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .btn {
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Historial de Checklist</h1>
+            <p>Últimos 30 días de actividad</p>
+            <div class="btn-group">
+                <!-- CORREGIDO: 'metas:' en lugar de 'goals:' -->
+                <a href="{% url 'metas:checklist_diario' %}" class="btn btn-checklist">✅ Volver al checklist de hoy</a>
+                <a href="{% url 'metas:index' %}" class="btn btn-volver">← Volver a metas</a>
+            </div>
+        </div>
+        
+        {% if registros_por_fecha %}
+            {% for fecha_str, data in registros_por_fecha.items %}
+            <div class="dia-card">
+                <div class="dia-header">
+                    <span class="dia-fecha">{{ data.fecha|date:"l, d/m/Y"|capfirst }}</span>
+                    <span class="dia-progreso">
+                        {{ data.completadas }}/{{ data.total }} tareas completadas
+                        ({% widthratio data.completadas data.total 100 %}%)
+                    </span>
+                </div>
+                <ul class="tareas-list">
+                    {% for registro in data.tareas %}
+                    <li class="tarea-item">
+                        <div class="tarea-check {% if registro.completada %}completada{% else %}pendiente{% endif %}">
+                            {% if registro.completada %}✓{% else %}○{% endif %}
+                        </div>
+                        <div class="tarea-nombre">
+                            {{ registro.tarea.nombre }}
+                            <div class="tarea-meta">
+                                {{ registro.tarea.objetivo.meta.nombre }} → {{ registro.tarea.objetivo.nombre }}
+                            </div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📭</div>
+            <h3>No hay registros en los últimos 30 días</h3>
+            <p>Comienza a usar el checklist diario para ver tu historial aquí.</p>
+            <a href="{% url 'metas:checklist_diario' %}" class="btn btn-checklist" style="margin-top: 20px; display: inline-block;">Ir al checklist</a>
+        </div>
+
+        <div class="btn-group">
+    <a href="{% url 'metas:checklist_diario' %}" class="btn btn-checklist">✅ Volver al checklist de hoy</a>
+    <a href="{% url 'metas:index' %}" class="btn btn-volver">← Volver a metas</a>
+    <a href="/" class="btn btn-dashboard">🏠 Dashboard</a>
+</div>
+
+<!-- Agrega este estilo -->
+<style>
+    .btn-dashboard {
+        background: #9b59b6;
+        color: white;
+    }
+    
+    .btn-dashboard:hover {
+        background: #8e44ad;
+    }
+</style>
+        {% endif %}
+    </div>
+</body>
+</html>

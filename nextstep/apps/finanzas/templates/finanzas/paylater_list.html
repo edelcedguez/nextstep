@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Pay Later - Next Step{% endblock %}
+
+{% block page_title %}Pay Later{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="px-6 py-4 border-b flex justify-between items-center">
+        <h2 class="text-xl font-semibold">📱 Mis Compras Pay Later</h2>
+        <a href="{% url 'finanzas:paylater_create' %}" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+            + Nueva Compra
+        </a>
+    </div>
+    <div class="p-4">
+        {% if paylaters %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b">
+                        <th class="text-left py-2">Compra</th>
+                        <th class="text-left py-2">Financiador</th>
+                        <th class="text-right py-2">Total</th>
+                        <th class="text-right py-2">Adeudado</th>
+                        <th class="text-center py-2">Cuotas</th>
+                        <th class="text-center py-2">Progreso</th>
+                        <th class="text-center py-2">Estado</th>
+                        <th class="text-center py-2">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in paylaters %}
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="py-2 font-medium">{{ item.nombre_compra }}</td>
+                        <td class="py-2">{{ item.financiador }}</td>
+                        <td class="py-2 text-right">${{ item.monto_total|floatformat:2 }}</td>
+                        <td class="py-2 text-right font-semibold text-purple-600">${{ item.balance_adeudado|floatformat:2 }}</td>
+                        <td class="py-2 text-center">{{ item.cuotas_pagadas }}/{{ item.cuotas }}</td>
+                        <td class="py-2 text-center">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-green-500 h-2 rounded-full" style="width: {{ item.porcentaje_pagado }}%"></div>
+                                </div>
+                                <span class="text-xs">{{ item.porcentaje_pagado }}%</span>
+                            </div>
+                        </td>
+                        <td class="py-2 text-center">
+                            <span class="px-2 py-1 text-xs rounded-full 
+                                {% if item.estado == 'pagada' %}bg-green-100 text-green-700
+                                {% elif item.estado == 'en_progreso' %}bg-yellow-100 text-yellow-700
+                                {% else %}bg-red-100 text-red-700{% endif %}">
+                                {{ item.get_estado_display }}
+                            </span>
+                        </td>
+                        <td class="py-2 text-center">
+                            <div class="flex justify-center gap-2">
+                                <a href="{% url 'finanzas:agregar_pago_paylater' item.id %}" class="text-green-600 hover:text-green-800 text-sm" title="Registrar Pago">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </a>
+                                <a href="{% url 'finanzas:paylater_edit' item.id %}" class="text-blue-600 hover:text-blue-800 text-sm">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'finanzas:paylater_delete' item.id %}" class="text-red-600 hover:text-red-800 text-sm">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-center text-gray-500 py-8">No hay registros Pay Later</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

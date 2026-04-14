@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Finanzas - Next Step{% endblock %}
+
+{% block page_title %}Finanzas{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-semibold mb-4">Módulo Finanzas</h2>
+        <p class="text-gray-600">Gestiona tus presupuestos, gastos y deudas mensuales.</p>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+            <a href="{% url 'finanzas:presupuestos' %}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
+                <i class="fas fa-chart-line text-3xl text-blue-600 mb-3"></i>
+                <h3 class="text-lg font-semibold text-gray-800">Presupuestos</h3>
+                <p class="text-gray-600 text-sm mt-1">Define tus presupuestos mensuales por categoría</p>
+            </a>
+            
+            <a href="{% url 'finanzas:gastos' %}" class="block p-6 bg-red-50 rounded-lg hover:bg-red-100 transition">
+                <i class="fas fa-receipt text-3xl text-red-600 mb-3"></i>
+                <h3 class="text-lg font-semibold text-gray-800">Gastos Reales</h3>
+                <p class="text-gray-600 text-sm mt-1">Registra y controla tus gastos diarios</p>
+            </a>
+            
+            <!-- NUEVO: Deudas -->
+            <a href="{% url 'finanzas:deudas_dashboard' %}" class="block p-6 bg-purple-50 rounded-lg hover:bg-purple-100 transition">
+                <i class="fas fa-credit-card text-3xl text-purple-600 mb-3"></i>
+                <h3 class="text-lg font-semibold text-gray-800">Deudas</h3>
+                <p class="text-gray-600 text-sm mt-1">Controla tarjetas, préstamos y pagos</p>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

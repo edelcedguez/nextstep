@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}Comparativa - Next Step{% endblock %}
+
+{% block page_title %}Comparativa Presupuesto vs Gasto {{ anio }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Selector de año -->
+    <div class="bg-white rounded-lg shadow p-4">
+        <div class="flex gap-2">
+            {% for a in anos %}
+            <a href="?anio={{ a }}" 
+               class="px-3 py-1 rounded {% if anio == a %}bg-blue-600 text-white{% else %}bg-gray-200{% endif %}">
+                {{ a }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Tarjetas de resumen -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-blue-500 rounded-lg shadow p-6 text-white">
+            <p class="text-sm opacity-90">Presupuesto Total</p>
+            <p class="text-2xl font-bold">${{ total_presupuesto|floatformat:2 }}</p>
+        </div>
+        <div class="bg-red-500 rounded-lg shadow p-6 text-white">
+            <p class="text-sm opacity-90">Gastos Reales</p>
+            <p class="text-2xl font-bold">${{ total_gasto|floatformat:2 }}</p>
+        </div>
+        <div class="bg-green-500 rounded-lg shadow p-6 text-white">
+            <p class="text-sm opacity-90">Diferencia</p>
+            <p class="text-2xl font-bold">${{ diferencia_general|floatformat:2 }}</p>
+        </div>
+        <div class="bg-purple-500 rounded-lg shadow p-6 text-white">
+            <p class="text-sm opacity-90">% Ejecutado</p>
+            <p class="text-2xl font-bold">{{ porcentaje_general|floatformat:0 }}%</p>
+        </div>
+    </div>
+    
+    <!-- Gráfica comparativa mensual -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-semibold mb-4">📊 Comparativa Mensual</h2>
+        <canvas id="comparativaChart" height="300"></canvas>
+    </div>
+    
+    <!-- Tabla comparativa mensual -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <h2 class="text-xl font-semibold p-6 pb-0">📅 Detalle Mensual</h2>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left">Mes</th>
+                        <th class="px-6 py-3 text-right">Presupuesto</th>
+                        <th class="px-6 py-3 text-right">Gasto</th>
+                        <th class="px-6 py-3 text-right">Diferencia</th>
+                        <th class="px-6 py-3 text-right">% Ejecución</th>
+                        <th class="px-6 py-3 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in comparativa_mensual %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">{{ item.mes }}</td>
+                        <td class="px-6 py-4 text-right">${{ item.presupuesto|floatformat:2 }}</td>
+                        <td class="px-6 py-4 text-right">${{ item.gasto|floatformat:2 }}</td>
+                        <td class="px-6 py-4 text-right {% if item.diferencia >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                            ${{ item.diferencia|floatformat:2 }}
+                        </td>
+                        <td class="px-6 py-4 text-right">{{ item.porcentaje|floatformat:0 }}%</td>
+                        <td class="px-6 py-4 text-center">
+                            {% if item.gasto > item.presupuesto %}
+                            <span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">Excedido</span>
+                            {% else %}
+                            <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Dentro</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-gray-100">
+                    <tr class="font-bold">
+                        <td class="px-6 py-4">TOTAL</td>
+                        <td class="px-6 py-4 text-right">${{ total_presupuesto|floatformat:2 }}</td>
+                        <td class="px-6 py-4 text-right">${{ total_gasto|floatformat:2 }}</td>
+                        <td class="px-6 py-4 text-right">${{ diferencia_general|floatformat:2 }}</td>
+                        <td class="px-6 py-4 text-right">{{ porcentaje_general|floatformat:0 }}%</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Tabla comparativa por categoría -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <h2 class="text-xl font-semibold p-6 pb-0">📂 Comparativa por Categoría</h2>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left">Categoría</th>
+                        <th class="px-6 py-3 text-right">Presupuesto</th>
+                        <th class="px-6 py-3 text-right">Gasto</th>
+                        <th class="px-6 py-3 text-right">Diferencia</th>
+                        <th class="px-6 py-3 text-right">% Ejecución</th>
+                        <th class="px-6 py-3 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in comparativa_categoria %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <span class="text-xl mr-2">{{ item.icono }}</span>
+                            {{ item.tipo }}
+                        </td>
+                        <td class="px-6 py-4 text-right">${{ item.presupuesto|floatformat:2 }}</td>
+                        <td class="px-6 py-4 text-right">${{ item.gasto|floatformat:2 }}</td>
+                        <td class="px-6 py-4 text-right {% if item.diferencia >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                            ${{ item.diferencia|floatformat:2 }}
+                        </td>
+                        <td class="px-6 py-4 text-right">{{ item.porcentaje|floatformat:0 }}%</td>
+                        <td class="px-6 py-4 text-center">
+                            {% if item.gasto > item.presupuesto %}
+                            <span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">Excedido</span>
+                            {% else %}
+                            <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Dentro</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Datos para la gráfica
+    const meses = [
+        {% for item in comparativa_mensual %}
+        "{{ item.mes }}",
+        {% endfor %}
+    ];
+    
+    const presupuestos = [
+        {% for item in comparativa_mensual %}
+        {{ item.presupuesto }},
+        {% endfor %}
+    ];
+    
+    const gastos = [
+        {% for item in comparativa_mensual %}
+        {{ item.gasto }},
+        {% endfor %}
+    ];
+    
+    const ctx = document.getElementById('comparativaChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: meses,
+            datasets: [
+                {
+                    label: 'Presupuesto',
+                    data: presupuestos,
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                    borderColor: 'rgb(59, 130, 246)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Gastos',
+                    data: gastos,
+                    backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                    borderColor: 'rgb(239, 68, 68)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

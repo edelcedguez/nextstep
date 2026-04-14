@@ -1,0 +1,586 @@
+<!-- apps/metas/templates/metas/timeline_target_all.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline Target - Todas las Metas</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+        }
+        
+        /* Overall Progress */
+        .overall-progress {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .overall-progress h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .overall-bar {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 25px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+        
+        .overall-fill {
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.85rem;
+        }
+        
+        /* Timeline Container */
+        .timeline-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        
+        .timeline-title {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        
+        .timeline-title h2 {
+            color: #2c3e50;
+            font-size: 1.5rem;
+        }
+        
+        /* Timeline Track */
+        .timeline-track {
+            position: relative;
+            min-width: 800px;
+            margin: 40px 0;
+        }
+        
+        .timeline-line {
+            position: absolute;
+            top: 40px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #e0e0e0, #3498db, #2ecc71, #e0e0e0);
+            border-radius: 4px;
+        }
+        
+        .timeline-points {
+            display: flex;
+            justify-content: space-around;
+            position: relative;
+        }
+        
+        .timeline-point {
+            flex: 1;
+            text-align: center;
+            min-width: 150px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .timeline-point:hover {
+            transform: translateY(-5px);
+        }
+        
+        .point-number {
+            width: 70px;
+            height: 70px;
+            background: white;
+            border: 3px solid #3498db;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: #3498db;
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s;
+        }
+        
+        .timeline-point.active .point-number {
+            background: #3498db;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 0 0 5px rgba(52,152,219,0.2);
+        }
+        
+        .timeline-point.completed .point-number {
+            background: #2ecc71;
+            border-color: #27ae60;
+            color: white;
+        }
+        
+        .point-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .point-date {
+            font-size: 0.7rem;
+            color: #7f8c8d;
+        }
+        
+        .point-progress {
+            font-size: 0.7rem;
+            color: #2ecc71;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+        
+        /* Target Card */
+        .target-card {
+            background: linear-gradient(135deg, #f8f9fa, #fff);
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 40px;
+            border-left: 5px solid #3498db;
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+        
+        .target-card.active {
+            display: block;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .target-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed #e9ecef;
+        }
+        
+        .target-header h3 {
+            font-size: 1.5rem;
+            color: #2c3e50;
+        }
+        
+        .target-badge {
+            background: #3498db;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        
+        .target-badge.completed {
+            background: #2ecc71;
+        }
+        
+        .target-badge.in-progress {
+            background: #f39c12;
+        }
+        
+        .target-badge.pending {
+            background: #95a5a6;
+        }
+        
+        .target-description {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .progress-section {
+            margin-bottom: 20px;
+        }
+        
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #2c3e50;
+        }
+        
+        .progress-bar {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+        
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+        
+        .btn-ver-meta {
+            display: inline-block;
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            margin-top: 20px;
+        }
+        
+        .btn-ver-meta:hover {
+            background: #2980b9;
+        }
+        
+        .btn-volver {
+            display: inline-block;
+            background: #95a5a6;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .nav-btn {
+            background: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        
+        .nav-btn:hover {
+            background: #3498db;
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .timeline-track {
+                min-width: 600px;
+            }
+            .point-number {
+                width: 50px;
+                height: 50px;
+                font-size: 1rem;
+            }
+            .point-title {
+                font-size: 0.75rem;
+            }
+            .target-header h3 {
+                font-size: 1.2rem;
+            }
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 TIMELINE WITH TARGET</h1>
+            <p>Visualiza el progreso de todas tus metas en una línea de tiempo</p>
+        </div>
+        
+        <!-- Progreso General -->
+        <div class="overall-progress">
+            <h3>📊 Progreso General de Todas las Metas</h3>
+            <div class="overall-bar">
+                <div class="overall-fill" id="overall-fill" style="width: {{ progreso_general }}%">
+                    {{ progreso_general }}%
+                </div>
+            </div>
+            <div class="stats">
+    <div class="stat">
+        <div class="stat-number">{{ total_metas }}</div>
+        <div class="stat-label">Total Metas</div>
+    </div>
+    <div class="stat">
+        <div class="stat-number">{{ metas_completadas }}</div>
+        <div class="stat-label">Completadas</div>
+    </div>
+    <div class="stat">
+        <div class="stat-number">{{ metas_en_progreso }}</div>
+        <div class="stat-label">En progreso</div>
+    </div>
+</div>
+        </div>
+        
+        <div class="timeline-container">
+            <div class="timeline-title">
+                <h2>📋 Roadmap de Metas</h2>
+                <p>Haz clic en cada hito para ver los detalles</p>
+            </div>
+            
+            <div class="timeline-track">
+                <div class="timeline-line"></div>
+                <div class="timeline-points" id="timeline-points">
+                    {% for meta in metas %}
+                    <div class="timeline-point {{ meta.estado }}" data-index="{{ forloop.counter0 }}" onclick="mostrarMeta({{ forloop.counter0 }})">
+                        <div class="point-number">{{ forloop.counter|stringformat:"02d" }}</div>
+                        <div class="point-title">{{ meta.nombre|truncatechars:25 }}</div>
+                        <div class="point-date">
+                            {% if meta.fecha_inicio %}{{ meta.fecha_inicio|date:"M Y" }}{% endif %}
+                        </div>
+                        <div class="point-progress">{{ meta.progreso }}%</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Tarjetas de cada meta -->
+            {% for meta in metas %}
+            <div class="target-card" id="target-card-{{ forloop.counter0 }}">
+                <div class="target-header">
+                    <h3>{{ meta.nombre }}</h3>
+                    <div class="target-badge {{ meta.estado }}">
+                        {% if meta.estado == 'completed' %}✅ Completada
+                        {% elif meta.estado == 'in-progress' %}🔄 En progreso
+                        {% else %}⏳ Pendiente{% endif %}
+                    </div>
+                </div>
+                <div class="target-description">{{ meta.descripcion|default:"Sin descripción" }}</div>
+                
+                <div class="progress-section">
+                    <div class="progress-label">
+                        <span>📊 Progreso de la Meta</span>
+                        <span>{{ meta.progreso }}%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ meta.progreso }}%"></div>
+                    </div>
+                </div>
+                
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span>🎯 Prioridad:</span>
+                        <strong>
+                            {% if meta.prioridad == 1 %}🔴 Alta
+                            {% elif meta.prioridad == 2 %}🟡 Media
+                            {% else %}🟢 Baja{% endif %}
+                        </strong>
+                    </div>
+                    {% if meta.fecha_inicio %}
+                    <div class="info-item">
+                        <span>📅 Inicio:</span>
+                        <strong>{{ meta.fecha_inicio|date:"d/m/Y" }}</strong>
+                    </div>
+                    {% endif %}
+                    {% if meta.fecha_fin %}
+                    <div class="info-item">
+                        <span>🎯 Fin:</span>
+                        <strong>{{ meta.fecha_fin|date:"d/m/Y" }}</strong>
+                    </div>
+                    {% endif %}
+                    <div class="info-item">
+                        <span>📋 Objetivos:</span>
+                        <strong>{{ meta.objetivos_completados }}/{{ meta.total_objetivos }} completados</strong>
+                    </div>
+                </div>
+                
+                <a href="{% url 'metas:detalle' meta.id %}" class="btn-ver-meta">Ver detalles →</a>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="nav-buttons">
+            <button class="nav-btn" onclick="moverAnterior()">◀ Anterior</button>
+            <button class="nav-btn" onclick="moverSiguiente()">Siguiente ▶</button>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="{% url 'metas:index' %}" class="btn-volver">← Volver a Mis Metas</a>
+            <a href="/" class="btn-volver" style="background: #9b59b6; margin-left: 10px;">🏠 Dashboard</a>
+        </div>
+    </div>
+    
+    <div id="toast" class="toast"></div>
+    
+    <style>
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #2ecc71;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+        .toast.show { opacity: 1; }
+    </style>
+    
+    <script>
+        let metaActiva = 0;
+        const totalMetas = {{ total_metas }};
+        
+        function mostrarMeta(index) {
+            // Ocultar todas las tarjetas
+            document.querySelectorAll('.target-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            // Mostrar la tarjeta seleccionada
+            const card = document.getElementById(`target-card-${index}`);
+            if (card) {
+                card.classList.add('active');
+                metaActiva = index;
+            }
+            
+            // Actualizar estilos de los puntos
+            document.querySelectorAll('.timeline-point').forEach((point, i) => {
+                if (i === index) {
+                    point.classList.add('active');
+                } else {
+                    point.classList.remove('active');
+                }
+            });
+        }
+        
+        function moverAnterior() {
+            if (metaActiva > 0) {
+                mostrarMeta(metaActiva - 1);
+                // Scroll suave al punto activo
+                const puntoActivo = document.querySelector(`.timeline-point:nth-child(${metaActiva + 1})`);
+                if (puntoActivo) {
+                    puntoActivo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+        
+        function moverSiguiente() {
+            if (metaActiva < totalMetas - 1) {
+                mostrarMeta(metaActiva + 1);
+                const puntoActivo = document.querySelector(`.timeline-point:nth-child(${metaActiva + 1})`);
+                if (puntoActivo) {
+                    puntoActivo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+        
+        // Teclado: flechas izquierda/derecha
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft') {
+                moverAnterior();
+            } else if (e.key === 'ArrowRight') {
+                moverSiguiente();
+            }
+        });
+        
+        // Mostrar la primera meta al cargar
+        document.addEventListener('DOMContentLoaded', function() {
+            mostrarMeta(0);
+        });
+    </script>
+</body>
+</html>

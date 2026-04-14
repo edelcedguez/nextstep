@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Registrar Pago - {{ deuda.nombre }}{% endblock %}
+
+{% block page_title %}Registrar Pago{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold mb-4">{{ deuda.nombre }}</h2>
+        <p class="text-gray-600 mb-4">Balance restante: <strong class="text-orange-600">${{ deuda.balance_restante|floatformat:2 }}</strong></p>
+        
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Fecha de pago</label>
+                <input type="date" name="fecha" required class="w-full border rounded-lg px-3 py-2">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Monto a pagar</label>
+                <input type="number" step="0.01" name="monto" required class="w-full border rounded-lg px-3 py-2">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Método de pago</label>
+                <input type="text" name="metodo" class="w-full border rounded-lg px-3 py-2" placeholder="Efectivo, Transferencia, etc.">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Referencia</label>
+                <input type="text" name="referencia" class="w-full border rounded-lg px-3 py-2">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notas</label>
+                <textarea name="notas" rows="2" class="w-full border rounded-lg px-3 py-2"></textarea>
+            </div>
+            
+            <div class="flex justify-end gap-2">
+                <a href="{% url 'finanzas:deudas_dashboard' %}" class="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400">Cancelar</a>
+                <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Registrar Pago</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}Alertas - Next Step{% endblock %}
+
+{% block page_title %}Alertas de Presupuesto{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Estadísticas -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-gradient-to-r from-red-500 to-red-600 rounded-lg shadow p-6 text-white">
+            <h3 class="text-sm opacity-90">Alertas No Leídas</h3>
+            <p class="text-3xl font-bold">{{ no_leidas }}</p>
+        </div>
+        <div class="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-lg shadow p-6 text-white">
+            <h3 class="text-sm opacity-90">Total Alertas</h3>
+            <p class="text-3xl font-bold">{{ total }}</p>
+        </div>
+        <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg shadow p-6 text-white">
+            <h3 class="text-sm opacity-90">Alertas por Tipo</h3>
+            <div class="flex gap-2 mt-2">
+                <span class="text-sm">📅 Mensual: {{ alertas|dictsortreversed:"tipo"|selectattr:"tipo", "equalto", "MENSUAL"|length }}</span>
+                <span class="text-sm">📦 Item: {{ alertas|dictsortreversed:"tipo"|selectattr:"tipo", "equalto", "ITEM"|length }}</span>
+                <span class="text-sm">🏷️ Categoría: {{ alertas|dictsortreversed:"tipo"|selectattr:"tipo", "equalto", "CATEGORIA"|length }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filtros -->
+    <div class="bg-white rounded-lg shadow p-4">
+        <div class="flex flex-wrap gap-2">
+            <a href="?tipo=" class="px-3 py-1 rounded {% if not tipo_seleccionado %}bg-blue-600 text-white{% else %}bg-gray-200{% endif %}">
+                Todas
+            </a>
+            {% for tipo in tipos_alertas %}
+            <a href="?tipo={{ tipo.0 }}" class="px-3 py-1 rounded {% if tipo_seleccionado == tipo.0 %}bg-blue-600 text-white{% else %}bg-gray-200{% endif %}">
+                {{ tipo.1 }}
+            </a>
+            {% endfor %}
+            <div class="flex-1"></div>
+            <a href="{% url 'finanzas:eliminar_todas_alertas' %}" 
+               class="text-red-600 hover:text-red-800 text-sm"
+               onclick="return confirm('¿Eliminar todas las alertas leídas?')">
+                <i class="fas fa-trash mr-1"></i>Eliminar leídas
+            </a>
+        </div>
+    </div>
+    
+    <!-- Lista de alertas -->
+    <div class="space-y-3">
+        {% for alerta in alertas %}
+        <div class="bg-white rounded-lg shadow overflow-hidden {% if not alerta.leida %}border-l-4 border-red-500{% endif %}">
+            <div class="p-4">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            {% if alerta.tipo == 'MENSUAL' %}
+                            <span class="px-2 py-1 bg-orange-100 text-orange-700 rounded-full text-xs">📅 Mensual</span>
+                            {% elif alerta.tipo == 'ITEM' %}
+                            <span class="px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs">📦 Por Item</span>
+                            {% else %}
+                            <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs">🏷️ Por Categoría</span>
+                            {% endif %}
+                            
+                            {% if not alerta.leida %}
+                            <span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs">Nueva</span>
+                            {% endif %}
+                        </div>
+                        
+                        <p class="text-gray-800 mb-2">{{ alerta.mensaje }}</p>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm text-gray-600">
+                            <div>
+                                <span class="font-medium">Monto Excedido:</span>
+                                <span class="text-red-600">${{ alerta.monto_excedido|floatformat:2 }}</span>
+                            </div>
+                            <div>
+                                <span class="font-medium">Porcentaje:</span>
+                                <span class="text-orange-600">{{ alerta.porcentaje_exceso|floatformat:1 }}%</span>
+                            </div>
+                            {% if alerta.tipo_gasto %}
+                            <div>
+                                <span class="font-medium">Tipo:</span>
+                                <span>{{ alerta.tipo_gasto }}</span>
+                            </div>
+                            {% endif %}
+                            {% if alerta.item_gasto %}
+                            <div>
+                                <span class="font-medium">Item:</span>
+                                <span>{{ alerta.item_gasto }}</span>
+                            </div>
+                            {% endif %}
+                            {% if alerta.mes %}
+                            <div>
+                                <span class="font-medium">Mes:</span>
+                                <span>{{ alerta.mes }}/{{ alerta.anio }}</span>
+                            </div>
+                            {% endif %}
+                            <div>
+                                <span class="font-medium">Fecha:</span>
+                                <span>{{ alerta.creada_en|date:"d/m/Y H:i" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col gap-2 ml-4">
+                        {% if not alerta.leida %}
+                        <button onclick="marcarLeida({{ alerta.id }})" 
+                                class="text-blue-600 hover:text-blue-800 text-sm">
+                            <i class="fas fa-check-circle mr-1"></i>Marcar leída
+                        </button>
+                        {% endif %}
+                        <a href="{% url 'finanzas:eliminar_alerta' alerta.id %}" 
+                           class="text-red-600 hover:text-red-800 text-sm"
+                           onclick="return confirm('¿Eliminar esta alerta?')">
+                            <i class="fas fa-trash mr-1"></i>Eliminar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="bg-white rounded-lg shadow p-8 text-center">
+            <i class="fas fa-bell-slash text-5xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500">No hay alertas registradas</p>
+            <p class="text-sm text-gray-400 mt-1">Las alertas aparecerán cuando los gastos superen el presupuesto</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    function marcarLeida(id) {
+        fetch(`/finanzas/alertas/marcar/${id}/`, { method: 'POST' })
+            .then(() => location.reload());
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,152 @@
+<!-- apps/metas/templates/metas/objetivo_form.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if objetivo %}Editar{% else %}Nuevo{% endif %} Objetivo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container { max-width: 700px; margin: 0 auto; }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .card-header { text-align: center; margin-bottom: 30px; }
+        .card-header h1 { color: #2c3e50; margin-bottom: 10px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #2c3e50; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+        .btn-submit {
+            background: #2ecc71;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 25px;
+            width: 100%;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-cancel {
+            display: inline-block;
+            background: #95a5a6;
+            color: white;
+            text-decoration: none;
+            padding: 12px;
+            border-radius: 25px;
+            text-align: center;
+            margin-top: 10px;
+            width: 100%;
+        }
+        @media (max-width: 768px) {
+            .form-row, .form-row-3 { grid-template-columns: 1fr; gap: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <h1>{% if objetivo %}✏️ Editar{% else %}➕ Nuevo{% endif %} Objetivo</h1>
+                <p>Meta: {{ meta.nombre }}</p>
+            </div>
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label>Nombre del Objetivo *</label>
+                    <input type="text" name="nombre" value="{{ objetivo.nombre|default:'' }}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <textarea name="descripcion" rows="3">{{ objetivo.descripcion|default:'' }}</textarea>
+                </div>
+                
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label>Tipo de Objetivo</label>
+                        <select name="tipo">
+                            <option value="financiero" {% if objetivo.tipo == 'financiero' %}selected{% endif %}>💰 Financiero</option>
+                            <option value="personal" {% if objetivo.tipo == 'personal' %}selected{% endif %}>👤 Personal</option>
+                            <option value="profesional" {% if objetivo.tipo == 'profesional' %}selected{% endif %}>💼 Profesional</option>
+                            <option value="educativo" {% if objetivo.tipo == 'educativo' %}selected{% endif %}>📚 Educativo</option>
+                            <option value="salud" {% if objetivo.tipo == 'salud' %}selected{% endif %}>💪 Salud</option>
+                            <option value="familiar" {% if objetivo.tipo == 'familiar' %}selected{% endif %}>👨‍👩‍👧 Familiar</option>
+                            <option value="social" {% if objetivo.tipo == 'social' %}selected{% endif %}>🤝 Social</option>
+                            <option value="espiritual" {% if objetivo.tipo == 'espiritual' %}selected{% endif %}>🕊️ Espiritual</option>
+                            <option value="creativo" {% if objetivo.tipo == 'creativo' %}selected{% endif %}>🎨 Creativo</option>
+                            <option value="otros" {% if objetivo.tipo == 'otros' %}selected{% endif %}>⭐ Otros</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Prioridad</label>
+                        <select name="prioridad">
+                            <option value="1" {% if objetivo.prioridad == 1 %}selected{% endif %}>🔴 Alta</option>
+                            <option value="2" {% if objetivo.prioridad == 2 %}selected{% endif %}>🟡 Media</option>
+                            <option value="3" {% if objetivo.prioridad == 3 %}selected{% endif %}>🟢 Baja</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Orden</label>
+                        <input type="number" name="orden" value="{{ objetivo.orden|default:'0' }}" placeholder="Orden de visualización">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fecha de Inicio</label>
+                        <input type="date" name="fecha_inicio" value="{{ objetivo.fecha_inicio|default:'' }}">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Fecha de Fin</label>
+                        <input type="date" name="fecha_fin" value="{{ objetivo.fecha_fin|default:'' }}">
+                    </div>
+                </div>
+                
+                {% if objetivo %}
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="completado" {% if objetivo.completado %}checked{% endif %}>
+                        Marcar como completado
+                    </label>
+                </div>
+                {% endif %}
+                
+                <button type="submit" class="btn-submit">💾 Guardar Objetivo</button>
+            </form>
+            
+            <a href="{% url 'metas:detalle' meta.id %}" class="btn-cancel">← Cancelar</a>
+        </div>
+    </div>
+</body>
+</html>

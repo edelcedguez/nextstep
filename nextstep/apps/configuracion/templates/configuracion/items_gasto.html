@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}Items de Gasto - Next Step{% endblock %}
+
+{% block page_title %}Items de Gasto{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h2 class="text-xl font-semibold text-gray-800">
+                    Items de Gasto
+                    {% if tipo_seleccionado %}
+                    <span class="text-lg text-blue-600">- {{ tipo_seleccionado.icono }} {{ tipo_seleccionado.nombre }}</span>
+                    {% endif %}
+                </h2>
+                <p class="text-gray-500 text-sm mt-1">Elementos específicos dentro de cada tipo de gasto</p>
+            </div>
+            <button onclick="abrirModalCrear()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                <i class="fas fa-plus mr-2"></i>Nuevo Item
+            </button>
+        </div>
+        
+        <!-- Filtro por tipo -->
+        <div class="mb-6">
+            <label class="block text-sm font-medium mb-2">Filtrar por Tipo de Gasto:</label>
+            <select id="filtroTipo" class="border rounded-lg px-3 py-2 w-full md:w-64" onchange="filtrarPorTipo()">
+                <option value="">Todos los tipos</option>
+                {% for tipo in tipos %}
+                <option value="{{ tipo.id }}" {% if tipo_seleccionado.id == tipo.id %}selected{% endif %}>
+                    {{ tipo.icono|default:"📌" }} {{ tipo.nombre }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Orden</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Descripción</th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for item in items %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm">{{ item.orden }}</td>
+                        <td class="px-6 py-4 text-sm">
+                            <span class="text-xl mr-1">{{ item.tipo.icono|default:"📌" }}</span>
+                            {{ item.tipo.nombre }}
+                        </td>
+                        <td class="px-6 py-4 text-sm font-medium">{{ item.nombre }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">{{ item.descripcion|default:"-" }}</td>
+                        <td class="px-6 py-4 text-sm text-center">
+                            {% if item.activo %}
+                            <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Activo</span>
+                            {% else %}
+                            <span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-center">
+                            <button onclick="editarItem({{ item.id }})" class="text-blue-600 hover:text-blue-800 mr-2">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <a href="{% url 'configuracion:item_gasto_eliminar' item.id %}" 
+                               class="text-red-600 hover:text-red-800"
+                               onclick="return confirm('¿Eliminar este item?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-gray-500">
+                            No hay items de gasto. Crea uno nuevo.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear/Editar -->
+<div id="itemModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="modalTitle" class="text-xl font-bold">Nuevo Item de Gasto</h2>
+                <button onclick="cerrarModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <form id="itemForm" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="item_id" id="item_id">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Tipo de Gasto *</label>
+                        <select name="tipo_id" id="tipo_id" required class="w-full border rounded-lg px-3 py-2">
+                            <option value="">Seleccionar tipo</option>
+                            {% for tipo in tipos %}
+                            <option value="{{ tipo.id }}">{{ tipo.icono|default:"📌" }} {{ tipo.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Nombre del Item *</label>
+                        <input type="text" name="nombre" id="nombre" required 
+                               class="w-full border rounded-lg px-3 py-2" 
+                               placeholder="Ej: Gasolina, Supermercado, Renta">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Descripción</label>
+                        <textarea name="descripcion" id="descripcion" rows="2" 
+                                  class="w-full border rounded-lg px-3 py-2"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Orden</label>
+                        <input type="number" name="orden" id="orden" value="0" 
+                               class="w-full border rounded-lg px-3 py-2">
+                    </div>
+                    <div class="flex items-center">
+                        <input type="checkbox" name="activo" id="activo" checked class="mr-2">
+                        <label class="text-sm font-medium">Activo</label>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 mt-6">
+                    <button type="button" onclick="cerrarModal()" class="px-4 py-2 bg-gray-300 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirModalCrear() {
+        document.getElementById('modalTitle').innerText = 'Nuevo Item de Gasto';
+        document.getElementById('item_id').value = '';
+        document.getElementById('tipo_id').value = '';
+        document.getElementById('nombre').value = '';
+        document.getElementById('descripcion').value = '';
+        document.getElementById('orden').value = '0';
+        document.getElementById('activo').checked = true;
+        document.getElementById('itemForm').action = "{% url 'configuracion:items_gasto' %}";
+        document.getElementById('itemModal').style.display = 'flex';
+    }
+    
+    function editarItem(id) {
+        fetch(`/configuracion/items-gasto/editar/${id}/`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('modalTitle').innerText = 'Editar Item de Gasto';
+                document.getElementById('item_id').value = data.id;
+                document.getElementById('tipo_id').value = data.tipo_id;
+                document.getElementById('nombre').value = data.nombre;
+                document.getElementById('descripcion').value = data.descripcion;
+                document.getElementById('orden').value = data.orden;
+                document.getElementById('activo').checked = data.activo;
+                document.getElementById('itemForm').action = "{% url 'configuracion:items_gasto' %}";
+                document.getElementById('itemModal').style.display = 'flex';
+            });
+    }
+    
+    function cerrarModal() {
+        document.getElementById('itemModal').style.display = 'none';
+    }
+    
+    function filtrarPorTipo() {
+        const tipoId = document.getElementById('filtroTipo').value;
+        if (tipoId) {
+            window.location.href = `/configuracion/items-gasto/?tipo=${tipoId}`;
+        } else {
+            window.location.href = `/configuracion/items-gasto/`;
+        }
+    }
+</script>
+{% endblock %}

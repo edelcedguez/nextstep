@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Tarjetas de Crédito{% endblock %}
+
+{% block page_title %}Tarjetas de Crédito{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="px-6 py-4 border-b flex justify-between items-center">
+        <h2 class="text-xl font-semibold">💳 Mis Tarjetas</h2>
+        <a href="{% url 'finanzas:tarjeta_create' %}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">+ Nueva Tarjeta</a>
+    </div>
+    <div class="p-4">
+        {% if tarjetas %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for tarjeta in tarjetas %}
+            <div class="border rounded-lg p-4" style="border-left: 4px solid {{ tarjeta.color }}">
+                <div class="flex justify-between">
+                    <h3 class="font-bold">{{ tarjeta.nombre }}</h3>
+                    <span class="text-xs px-2 py-1 rounded-full {% if tarjeta.activa %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-700{% endif %}">
+                        {{ tarjeta.activa|yesno:"Activa,Inactiva" }}
+                    </span>
+                </div>
+                <p class="text-sm text-gray-500">{{ tarjeta.banco }}</p>
+                <div class="mt-2 text-sm">
+                    <p>Balance: <strong>${{ tarjeta.balance_actual|floatformat:2 }}</strong></p>
+                    <p>Disponible: <strong class="text-green-600">${{ tarjeta.disponible|floatformat:2 }}</strong></p>
+                    <p>Corte: {{ tarjeta.fecha_corte }} / Pago: {{ tarjeta.fecha_pago }}</p>
+                </div>
+                <div class="mt-3 flex gap-2">
+                    <a href="{% url 'finanzas:tarjeta_edit' tarjeta.id %}" class="text-blue-600 text-sm">Editar</a>
+                    <a href="{% url 'finanzas:tarjeta_delete' tarjeta.id %}" class="text-red-600 text-sm">Eliminar</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-center text-gray-500 py-8">No hay tarjetas registradas</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

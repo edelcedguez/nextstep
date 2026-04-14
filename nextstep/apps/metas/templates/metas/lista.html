@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Metas</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 { color: #2c3e50; margin-bottom: 10px; }
+        
+        .btn-crear-meta {
+            background: #2ecc71;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 15px;
+        }
+        
+        .btn-checklist {
+            background: #9b59b6;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 15px;
+            margin-left: 10px;
+        }
+        
+        .metas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .meta-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        
+        .meta-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .meta-header {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .meta-header h2 { 
+            font-size: 1.2rem; 
+            margin: 0;
+        }
+        
+        .btn-agregar-objetivo {
+            background: #2ecc71;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: inline-block;
+            transition: background 0.2s;
+        }
+        
+        .btn-agregar-objetivo:hover {
+            background: #27ae60;
+        }
+        
+        .objetivos-lista {
+            padding: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        
+        .objetivo-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .objetivo-item:last-child {
+            border-bottom: none;
+        }
+        
+        .btn-ver {
+            background: #3498db;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            text-decoration: none;
+            font-size: 0.75rem;
+        }
+        
+        .sin-objetivos {
+            color: #7f8c8d;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .btn-ver-meta {
+            display: block;
+            background: #f8f9fa;
+            text-align: center;
+            padding: 12px;
+            text-decoration: none;
+            color: #3498db;
+            border-top: 1px solid #e9ecef;
+            font-weight: 500;
+        }
+        
+        .btn-ver-meta:hover {
+            background: #e9ecef;
+        }
+        
+        .btn-volver {
+            display: inline-block;
+            background: #95a5a6;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .metas-grid { grid-template-columns: 1fr; }
+            .meta-header { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Mis Metas</h1>
+            <p>Gestiona tus metas, objetivos y tareas</p>
+            <a href="{% url 'metas:crear' %}" class="btn-crear-meta">+ Nueva Meta</a>
+            <a href="{% url 'metas:checklist_diario' %}" class="btn-checklist">📋 Checklist Diario</a>
+            <a href="{% url 'metas:timeline_target_all' %}" class="btn-timeline-all" style="background: #e67e22; color: white; padding: 8px 15px; border-radius: 20px; text-decoration: none;">
+    🎯 Timeline Target (Todas)
+</a>
+        </div>
+        
+        <div class="metas-grid">
+            {% for meta in metas %}
+            <div class="meta-card">
+                <div class="meta-header">
+                    <h2>🎯 {{ meta.nombre }}</h2>
+                    <a href="{% url 'metas:crear_objetivo' meta.id %}" class="btn-agregar-objetivo">+ Agregar Objetivo</a>
+                </div>
+                
+                <div class="objetivos-lista">
+                    {% for objetivo in meta.objetivos.all %}
+                    <div class="objetivo-item">
+                        <span>📌 {{ objetivo.nombre }}</span>
+                        <a href="{% url 'metas:detalle' meta.id %}" class="btn-ver">Ver</a>
+                    </div>
+                    {% empty %}
+                    <div class="sin-objetivos">
+                        <p>No hay objetivos</p>
+                        <small>Haz clic en "+ Agregar Objetivo" para comenzar</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <a href="{% url 'metas:detalle' meta.id %}" class="btn-ver-meta">Ver detalles →</a>
+            </div>
+            {% empty %}
+            <div class="meta-card" style="text-align: center; padding: 40px;">
+                <p>No hay metas creadas</p>
+                <a href="{% url 'metas:crear' %}" style="color: #3498db;">Crear primera meta</a>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="/" class="btn-volver">← Volver al Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

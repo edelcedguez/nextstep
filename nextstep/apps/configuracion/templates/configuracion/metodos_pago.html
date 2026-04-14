@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Métodos de Pago - Next Step{% endblock %}
+
+{% block page_title %}Métodos de Pago{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h2 class="text-xl font-semibold text-gray-800">Métodos de Pago</h2>
+                <p class="text-gray-500 text-sm mt-1">Formas de pago para tus transacciones</p>
+            </div>
+            <button onclick="abrirModalCrear()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                <i class="fas fa-plus mr-2"></i>Nuevo Método
+            </button>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Orden</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Icono</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nombre</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Descripción</th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for metodo in metodos %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm">{{ metodo.orden }}</td>
+                        <td class="px-6 py-4 text-sm text-2xl">{{ metodo.icono|default:"💳" }}</td>
+                        <td class="px-6 py-4 text-sm font-medium">{{ metodo.nombre }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">{{ metodo.descripcion|default:"-" }}</td>
+                        <td class="px-6 py-4 text-sm text-center">
+                            {% if metodo.activo %}
+                            <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Activo</span>
+                            {% else %}
+                            <span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-center">
+                            <button onclick="editarMetodo({{ metodo.id }})" class="text-blue-600 hover:text-blue-800 mr-2">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <a href="{% url 'configuracion:metodo_pago_toggle' metodo.id %}" 
+                               class="text-yellow-600 hover:text-yellow-800 mr-2">
+                                <i class="fas fa-toggle-on"></i>
+                            </a>
+                            <a href="{% url 'configuracion:metodo_pago_eliminar' metodo.id %}" 
+                               class="text-red-600 hover:text-red-800"
+                               onclick="return confirm('¿Eliminar este método?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-gray-500">
+                            No hay métodos de pago. Crea uno nuevo.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear/Editar -->
+<div id="metodoModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="modalTitle" class="text-xl font-bold">Nuevo Método de Pago</h2>
+                <button onclick="cerrarModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <form id="metodoForm" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="metodo_id" id="metodo_id">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Nombre *</label>
+                        <input type="text" name="nombre" id="nombre" required 
+                               class="w-full border rounded-lg px-3 py-2"
+                               placeholder="Ej: Tarjeta Crédito, Débito, Efectivo">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Icono (emoji)</label>
+                        <input type="text" name="icono" id="icono" 
+                               class="w-full border rounded-lg px-3 py-2" placeholder="💳 💵 🏦">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Descripción</label>
+                        <textarea name="descripcion" id="descripcion" rows="2" 
+                                  class="w-full border rounded-lg px-3 py-2"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Orden</label>
+                        <input type="number" name="orden" id="orden" value="0" 
+                               class="w-full border rounded-lg px-3 py-2">
+                    </div>
+                    <div class="flex items-center">
+                        <input type="checkbox" name="activo" id="activo" checked class="mr-2">
+                        <label class="text-sm font-medium">Activo</label>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 mt-6">
+                    <button type="button" onclick="cerrarModal()" class="px-4 py-2 bg-gray-300 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded-lg">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirModalCrear() {
+        document.getElementById('modalTitle').innerText = 'Nuevo Método de Pago';
+        document.getElementById('metodo_id').value = '';
+        document.getElementById('nombre').value = '';
+        document.getElementById('icono').value = '';
+        document.getElementById('descripcion').value = '';
+        document.getElementById('orden').value = '0';
+        document.getElementById('activo').checked = true;
+        document.getElementById('metodoForm').action = "{% url 'configuracion:metodos_pago' %}";
+        document.getElementById('metodoModal').style.display = 'flex';
+    }
+    
+    function editarMetodo(id) {
+        fetch(`/configuracion/metodos-pago/editar/${id}/`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('modalTitle').innerText = 'Editar Método de Pago';
+                document.getElementById('metodo_id').value = data.id;
+                document.getElementById('nombre').value = data.nombre;
+                document.getElementById('icono').value = data.icono;
+                document.getElementById('descripcion').value = data.descripcion;
+                document.getElementById('orden').value = data.orden;
+                document.getElementById('activo').checked = data.activo;
+                document.getElementById('metodoForm').action = "{% url 'configuracion:metodos_pago' %}";
+                document.getElementById('metodoModal').style.display = 'flex';
+            });
+    }
+    
+    function cerrarModal() {
+        document.getElementById('metodoModal').style.display = 'none';
+    }
+</script>
+{% endblock %}

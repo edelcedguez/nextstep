@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - GoalProjects{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-5">
+                <i class="fas fa-tachometer-alt text-primary"></i> 
+                Mi Dashboard
+            </h1>
+            <p class="text-muted">¡Hola {{ user.first_name|default:user.username }}! Sigue trabajando en tus metas</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'goals:crear_meta' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus"></i> Nueva Meta
+            </a>
+        </div>
+    </div>
+    
+    <!-- Tarjetas de estadísticas -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card bg-primary">
+                <h3>{{ total_metas }}</h3>
+                <p>Total de Metas</p>
+                <i class="fas fa-bullseye fa-2x opacity-50"></i>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-success">
+                <h3>{{ metas_completadas }}</h3>
+                <p>Metas Completadas</p>
+                <i class="fas fa-check-circle fa-2x opacity-50"></i>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-warning">
+                <h3>{{ progreso }}%</h3>
+                <p>Progreso General</p>
+                <div class="progress">
+                    <div class="progress-bar" style="width: {{ progreso }}%"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-info">
+                <h3>{{ racha }} días</h3>
+                <p>Racha Actual</p>
+                <i class="fas fa-fire fa-2x opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Gráficos -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-pie"></i> Distribución por Estado</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="estadosChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-line"></i> Progreso por Prioridad</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="prioridadChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Metas destacadas -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-star"></i> Metas Destacadas</h5>
+                </div>
+                <div class="card-body">
+                    {% if metas_destacadas %}
+                        {% for meta in metas_destacadas %}
+                            <div class="goal-card card mb-3 priority-{{ meta.get_color_prioridad }}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h5>{{ meta.get_icono_estado }} {{ meta.titulo }}</h5>
+                                            <p class="text-muted">{{ meta.descripcion|truncatechars:100 }}</p>
+                                            <small>
+                                                <i class="fas fa-calendar"></i> Límite: {{ meta.fecha_limite|default:"Sin fecha" }}
+                                                {% if meta.dias_restantes %}
+                                                    | <i class="fas fa-clock"></i> {{ meta.dias_restantes }} días restantes
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                        <div class="text-end" style="width: 200px;">
+                                            <div class="progress mb-2">
+                                                <div class="progress-bar" style="width: {{ meta.progreso }}%"></div>
+                                            </div>
+                                            <small>{{ meta.progreso }}% completado</small>
+                                            <br>
+                                            <a href="{% url 'goals:editar_meta' meta.id %}" class="btn btn-sm btn-outline-primary mt-2">
+                                                <i class="fas fa-edit"></i> Actualizar
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-center text-muted">No tienes metas destacadas. ¡Crea tu primera meta!</p>
+                        <div class="text-center">
+                            <a href="{% url 'goals:crear_meta' %}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Crear Meta
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Gráfico de estados
+const ctxEstados = document.getElementById('estadosChart').getContext('2d');
+new Chart(ctxEstados, {
+    type: 'pie',
+    data: {
+        labels: ['Planificada', 'En Progreso', 'Completada', 'Cancelada'],
+        datasets: [{
+            data: [{{ planificadas }}, {{ en_progreso }}, {{ completadas }}, {{ canceladas }}],
+            backgroundColor: ['#FFA500', '#3498db', '#2ecc71', '#e74c3c']
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Gráfico de prioridades
+const ctxPrioridad = document.getElementById('prioridadChart').getContext('2d');
+new Chart(ctxPrioridad, {
+    type: 'bar',
+    data: {
+        labels: ['Alta', 'Media', 'Baja'],
+        datasets: [{
+            label: 'Progreso Promedio (%)',
+            data: [{{ progreso_alta }}, {{ progreso_media }}, {{ progreso_baja }}],
+            backgroundColor: ['#e74c3c', '#f39c12', '#2ecc71']
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

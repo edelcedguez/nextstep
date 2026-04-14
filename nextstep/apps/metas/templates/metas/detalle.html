@@ -1,0 +1,1078 @@
+<!-- apps/metas/templates/metas/detalle.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ meta.nombre }} - Detalle</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header h1 { color: #2c3e50; margin-bottom: 10px; }
+        .header .acciones {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+        
+        .btn-editar, .btn-eliminar {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 20px;
+            text-decoration: none;
+            margin-left: 5px;
+        }
+        
+        .btn-editar { background: #3498db; color: white; }
+        .btn-eliminar { background: #e74c3c; color: white; }
+        
+        .progreso-meta-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .progreso-meta-titulo {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .progreso-meta-bar {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 25px;
+            overflow: hidden;
+        }
+        
+        .progreso-meta-fill {
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .btn-agregar-objetivo {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            font-size: 1rem;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .objetivo-card {
+            background: white;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .objetivo-header {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            cursor: pointer;
+        }
+        
+        .objetivo-header h3 { margin: 0; }
+        
+        .objetivo-acciones {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-objetivo-editar, .btn-objetivo-eliminar, .btn-tarea-agregar {
+            padding: 5px 12px;
+            border-radius: 15px;
+            text-decoration: none;
+            font-size: 0.8rem;
+        }
+        
+        .btn-objetivo-editar { background: #f39c12; color: white; }
+        .btn-objetivo-eliminar { background: #e74c3c; color: white; }
+        .btn-tarea-agregar { background: #2ecc71; color: white; }
+        
+        .objetivo-progreso-bar {
+            margin-top: 10px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+            height: 6px;
+            overflow: hidden;
+        }
+        
+        .objetivo-progreso-fill {
+            background: #2ecc71;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .objetivo-content { display: none; padding: 0; }
+        .objetivo-content.visible { display: block; }
+        
+        .tarea-item {
+            border-bottom: 1px solid #e9ecef;
+            padding: 15px 20px;
+            margin-left: 20px;
+        }
+        
+        .tarea-titulo {
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        
+        .tarea-acciones {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .btn-tarea-editar, .btn-tarea-eliminar, .btn-subtarea-agregar {
+            padding: 3px 10px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-size: 0.7rem;
+        }
+        
+        .btn-tarea-editar { background: #f39c12; color: white; }
+        .btn-tarea-eliminar { background: #e74c3c; color: white; }
+        .btn-subtarea-agregar {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .tarea-progreso-container { margin: 10px 0; }
+        .tarea-progreso-bar {
+            background: #e9ecef;
+            border-radius: 8px;
+            height: 6px;
+            overflow: hidden;
+        }
+        .tarea-progreso-fill {
+            background: #2ecc71;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .tarea-progreso-texto {
+            font-size: 0.7rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        .subtareas {
+            margin-left: 30px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .subtareas.visible { display: block; }
+        
+        .subtarea-item {
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .subtarea-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+        
+        .subtarea-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .subtarea-completada {
+            text-decoration: line-through;
+            color: #95a5a6;
+        }
+        
+        .subtarea-acciones {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-subtarea-editar, .btn-subtarea-eliminar {
+            padding: 2px 8px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 0.7rem;
+        }
+        
+        .btn-subtarea-editar { background: #f39c12; color: white; }
+        .btn-subtarea-eliminar { background: #e74c3c; color: white; }
+        
+        .form-agregar {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .form-agregar input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        
+        .form-agregar button {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .badge-progreso {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            color: #7f8c8d;
+        }
+        
+        .btn-volver {
+            display: inline-block;
+            background: #95a5a6;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        
+        .btn-dashboard {
+            background: #9b59b6;
+            margin-left: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .tarea-item { margin-left: 10px; }
+            .subtareas { margin-left: 15px; }
+            .objetivo-header { flex-direction: column; align-items: flex-start; }
+            .header .acciones { position: static; margin-top: 15px; }
+        }
+        
+        .meta-info {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .meta-info-item {
+            background: #f8f9fa;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+        }
+        
+        .meta-info-item.primary {
+            background: #3498db;
+            color: white;
+        }
+        
+        /* Timeline Target Section */
+.timeline-target-section {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 30px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.timeline-target-title {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.timeline-target-title h2 {
+    color: #2c3e50;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.timeline-target-title p {
+    color: #7f8c8d;
+    margin-top: 5px;
+}
+
+/* Timeline Track */
+.timeline-track-target {
+    position: relative;
+    margin: 40px 0;
+}
+
+.timeline-line-target {
+    position: absolute;
+    top: 30px;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #e0e0e0, #3498db, #2ecc71, #e0e0e0);
+    border-radius: 4px;
+}
+
+.timeline-points-target {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    flex-wrap: wrap;
+}
+
+.timeline-point-target {
+    flex: 1;
+    text-align: center;
+    min-width: 120px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.timeline-point-target:hover {
+    transform: translateY(-5px);
+}
+
+.point-number-target {
+    width: 60px;
+    height: 60px;
+    background: white;
+    border: 3px solid #3498db;
+    border-radius: 50%;
+    margin: 0 auto 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1.2rem;
+    color: #3498db;
+    position: relative;
+    z-index: 2;
+    transition: all 0.3s;
+}
+
+.timeline-point-target.active .point-number-target {
+    background: #3498db;
+    color: white;
+    transform: scale(1.1);
+    box-shadow: 0 0 0 5px rgba(52,152,219,0.2);
+}
+
+.timeline-point-target.completed .point-number-target {
+    background: #2ecc71;
+    border-color: #27ae60;
+    color: white;
+}
+
+.point-title-target {
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 0.85rem;
+    margin-bottom: 5px;
+}
+
+.point-date-target {
+    font-size: 0.7rem;
+    color: #7f8c8d;
+}
+
+/* Target Card dentro del timeline */
+.target-card-timeline {
+    background: linear-gradient(135deg, #f8f9fa, #fff);
+    border-radius: 20px;
+    padding: 25px;
+    margin-top: 30px;
+    border-left: 5px solid #3498db;
+    display: none;
+    animation: fadeInUp 0.5s ease;
+}
+
+.target-card-timeline.active {
+    display: block;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.target-header-timeline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px dashed #e9ecef;
+}
+
+.target-header-timeline h3 {
+    font-size: 1.3rem;
+    color: #2c3e50;
+}
+
+.target-badge-timeline {
+    background: #3498db;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+}
+
+.target-progress-timeline {
+    margin: 15px 0;
+}
+
+.progress-bar-timeline {
+    background: #e9ecef;
+    border-radius: 10px;
+    height: 8px;
+    overflow: hidden;
+}
+
+.progress-fill-timeline {
+    background: linear-gradient(90deg, #3498db, #2ecc71);
+    height: 100%;
+    width: 0%;
+    transition: width 0.5s;
+}
+
+.tasks-mini-list {
+    margin-top: 15px;
+}
+
+.task-mini-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    margin-bottom: 6px;
+}
+
+.task-mini-check {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.task-mini-name {
+    flex: 1;
+    font-size: 0.85rem;
+}
+
+.task-mini-name.completed {
+    text-decoration: line-through;
+    color: #95a5a6;
+}
+
+.btn-ver-timeline {
+    display: inline-block;
+    background: #9b59b6;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-size: 0.8rem;
+    margin-top: 15px;
+}
+
+@media (max-width: 768px) {
+    .timeline-points-target {
+        flex-direction: column;
+        gap: 15px;
+    }
+    .timeline-line-target {
+        display: none;
+    }
+    .timeline-point-target {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        text-align: left;
+    }
+    .point-number-target {
+        margin: 0;
+    }
+}
+        .prioridad-alta { color: #e74c3c; }
+        .prioridad-media { color: #f39c12; }
+        .prioridad-baja { color: #2ecc71; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 {{ meta.nombre }}</h1>
+            <p>{{ meta.descripcion }}</p>
+            
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin-top: 15px;">
+                <div style="background: #f8f9fa; padding: 8px 15px; border-radius: 20px;">
+                    {% if meta.prioridad == 1 %}
+                    <span style="color: #e74c3c;">🔴 Prioridad Alta</span>
+                    {% elif meta.prioridad == 2 %}
+                    <span style="color: #f39c12;">🟡 Prioridad Media</span>
+                    {% else %}
+                    <span style="color: #2ecc71;">🟢 Prioridad Baja</span>
+                    {% endif %}
+                </div>
+                
+                {% if meta.fecha_inicio %}
+                <div style="background: #f8f9fa; padding: 8px 15px; border-radius: 20px;">
+                    📅 Inicio: {{ meta.fecha_inicio|date:"d/m/Y" }}
+                </div>
+                {% endif %}
+                
+                {% if meta.fecha_fin %}
+                <div style="background: #f8f9fa; padding: 8px 15px; border-radius: 20px;">
+                    🎯 Fin: {{ meta.fecha_fin|date:"d/m/Y" }}
+                </div>
+                {% endif %}
+                
+                <div style="background: #3498db; color: white; padding: 8px 15px; border-radius: 20px;">
+                    📊 Cumplimiento: {{ meta.progreso }}%
+                </div>
+            </div>
+             
+            {% if meta.tipo %}
+            <div style="margin-top: 15px;">
+                <span class="badge" style="background: {{ meta.tipo.color }}20; color: {{ meta.tipo.color }}; padding: 5px 12px; border-radius: 20px;">
+                    {{ meta.tipo.icono }} {{ meta.tipo.nombre }}
+                </span>
+            </div>
+            {% endif %}
+            
+            <div class="acciones">
+                <a href="{% url 'metas:editar_meta' meta.id %}" class="btn-editar">✏️ Editar Meta</a>
+                <a href="{% url 'metas:eliminar_meta' meta.id %}" class="btn-eliminar" onclick="return confirm('¿Eliminar esta meta?')">🗑️ Eliminar</a>
+            </div>
+        </div>
+        
+        <div class="progreso-meta-container">
+            <div class="progreso-meta-titulo">
+                📊 Progreso de la Meta: {{ meta.progreso }}%
+            </div>
+            <div class="progreso-meta-bar">
+                <div class="progreso-meta-fill" id="meta-progreso-fill" style="width: {{ meta.progreso }}%">
+                    {{ meta.progreso }}%
+                </div>
+            </div>
+        </div>
+
+        
+    <!-- Tarjetas de objetivos -->
+    {% for objetivo in objetivos %}
+    <div class="target-card-timeline" id="target-card-{{ forloop.counter0 }}" data-id="{{ objetivo.id }}">
+        <div class="target-header-timeline">
+            <h3>{{ objetivo.nombre }}</h3>
+            <div class="target-badge-timeline" id="badge-{{ objetivo.id }}">
+                {% if objetivo.progreso == 100 %}✅ Completado
+                {% elif objetivo.progreso > 0 %}🔄 En progreso
+                {% else %}⏳ Pendiente{% endif %}
+            </div>
+        </div>
+        <p style="color: #7f8c8d; margin-bottom: 15px;">{{ objetivo.descripcion|default:"Sin descripción" }}</p>
+        
+        <div class="target-progress-timeline">
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 5px;">
+                <span>Progreso del objetivo</span>
+                <span id="progreso-texto-{{ objetivo.id }}">{{ objetivo.progreso }}%</span>
+            </div>
+            <div class="progress-bar-timeline">
+                <div class="progress-fill-timeline" id="progreso-bar-{{ objetivo.id }}" style="width: {{ objetivo.progreso }}%"></div>
+            </div>
+        </div>
+        
+        <div class="tasks-mini-list">
+            <strong style="font-size: 0.8rem;">📋 Tareas ({{ objetivo.tareas.all|length }})</strong>
+            {% for tarea in objetivo.tareas.all %}
+            <div class="task-mini-item" data-tarea-id="{{ tarea.id }}" data-objetivo-id="{{ objetivo.id }}">
+                <input type="checkbox" class="task-mini-check" 
+                       id="task-mini-{{ tarea.id }}"
+                       data-tarea-id="{{ tarea.id }}"
+                       data-objetivo-id="{{ objetivo.id }}"
+                       data-nombre="{{ tarea.nombre }}"
+                       {% if tarea.estado == 'completada' %}checked{% endif %}
+                       onchange="toggleTareaTimeline(this, {{ tarea.id }}, {{ objetivo.id }}, {{ meta.id }}, {{ forloop.parentloop.counter0 }})">
+                <label for="task-mini-{{ tarea.id }}" class="task-mini-name {% if tarea.estado == 'completada' %}completed{% endif %}">
+                    {{ tarea.nombre }}
+                </label>
+            </div>
+            {% empty %}
+            <p style="color: #95a5a6; font-size: 0.75rem; padding: 10px;">No hay tareas</p>
+            {% endfor %}
+        </div>
+        
+        <a href="{% url 'metas:detalle' meta.id %}#objetivo-{{ objetivo.id }}" class="btn-ver-timeline">Ver detalles →</a>
+    </div>
+    {% endfor %}
+</div>
+        
+        <div style="text-align: center; margin-bottom: 20px;">
+            <a href="{% url 'metas:crear_objetivo' meta.id %}" class="btn-agregar-objetivo">+ Agregar Objetivo</a>
+        </div>
+        
+        {% for objetivo in objetivos %}
+        <div class="objetivo-card" data-objetivo-id="{{ objetivo.id }}">
+            <div class="objetivo-header" onclick="toggleObjetivo(this)">
+                <div style="flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                        <h3>
+                            {% if objetivo.tipo == 'financiero' %}💰
+                            {% elif objetivo.tipo == 'personal' %}👤
+                            {% elif objetivo.tipo == 'profesional' %}💼
+                            {% elif objetivo.tipo == 'educativo' %}📚
+                            {% elif objetivo.tipo == 'salud' %}💪
+                            {% elif objetivo.tipo == 'familiar' %}👨‍👩‍👧
+                            {% elif objetivo.tipo == 'social' %}🤝
+                            {% elif objetivo.tipo == 'espiritual' %}🕊️
+                            {% elif objetivo.tipo == 'creativo' %}🎨
+                            {% else %}⭐
+                            {% endif %}
+                            {{ objetivo.nombre }}
+                        </h3>
+                        <span class="badge-progreso">{{ objetivo.progreso }}%</span>
+                    </div>
+                    
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 0.75rem;">
+                        {% if objetivo.prioridad == 1 %}
+                        <span style="background: #e74c3c20; color: #e74c3c; padding: 2px 8px; border-radius: 12px;">🔴 Alta</span>
+                        {% elif objetivo.prioridad == 2 %}
+                        <span style="background: #f39c1220; color: #f39c12; padding: 2px 8px; border-radius: 12px;">🟡 Media</span>
+                        {% else %}
+                        <span style="background: #2ecc7120; color: #2ecc71; padding: 2px 8px; border-radius: 12px;">🟢 Baja</span>
+                        {% endif %}
+                        
+                        {% if objetivo.fecha_inicio %}
+                        <span>📅 Inicio: {{ objetivo.fecha_inicio|date:"d/m/Y" }}</span>
+                        {% endif %}
+                        {% if objetivo.fecha_fin %}
+                        <span>🎯 Fin: {{ objetivo.fecha_fin|date:"d/m/Y" }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="objetivo-acciones" onclick="event.stopPropagation()">
+                    <a href="{% url 'metas:editar_objetivo' objetivo.id %}" class="btn-objetivo-editar">✏️</a>
+                    <a href="{% url 'metas:eliminar_objetivo' objetivo.id %}" class="btn-objetivo-eliminar" onclick="return confirm('¿Eliminar?')">🗑️</a>
+                    <a href="{% url 'metas:crear_tarea' objetivo.id %}" class="btn-tarea-agregar">+ Tarea</a>
+                </div>
+            </div>
+            
+            <div class="objetivo-content">
+                {% for tarea in objetivo.tareas.all %}
+                <div class="tarea-item" data-tarea-id="{{ tarea.id }}">
+                    <div class="tarea-titulo">
+                        <div>
+                            <span>📋 {{ tarea.nombre }}</span>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; font-size: 0.7rem;">
+                                {% if tarea.prioridad == 1 %}
+                                <span style="color: #e74c3c;">🔴 Alta</span>
+                                {% elif tarea.prioridad == 2 %}
+                                <span style="color: #f39c12;">🟡 Media</span>
+                                {% else %}
+                                <span style="color: #2ecc71;">🟢 Baja</span>
+                                {% endif %}
+                                
+                                {% if tarea.fecha_inicio %}
+                                <span>📅 {{ tarea.fecha_inicio|date:"d/m/Y" }}</span>
+                                {% endif %}
+                                {% if tarea.fecha_fin %}
+                                <span>→ {{ tarea.fecha_fin|date:"d/m/Y" }}</span>
+                                {% endif %}
+                                
+                                {% if tarea.hora_ejecucion %}
+                                <span>⏰ {{ tarea.hora_ejecucion|time:"H:i" }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="tarea-acciones">
+                            <a href="{% url 'metas:editar_tarea' tarea.id %}" class="btn-tarea-editar">✏️</a>
+                            <a href="{% url 'metas:eliminar_tarea' tarea.id %}" class="btn-tarea-eliminar" onclick="return confirm('¿Eliminar?')">🗑️</a>
+                            <button class="btn-subtarea-agregar" onclick="event.stopPropagation(); mostrarFormSubtarea({{ tarea.id }})">+ Subtarea</button>
+                        </div>
+                    </div>
+                    
+                    {% with total_sub=tarea.subtareas.count completadas_sub=tarea.subtareas.filter_completadas.count %}
+                    {% if total_sub > 0 %}
+                    <div class="tarea-progreso-container">
+                        <div class="tarea-progreso-bar">
+                            <div class="tarea-progreso-fill" id="tarea-progreso-{{ tarea.id }}" 
+                                 style="width: {% widthratio completadas_sub total_sub 100 %}%"></div>
+                        </div>
+                        <div class="tarea-progreso-texto" id="tarea-progreso-texto-{{ tarea.id }}">
+                            {{ completadas_sub }}/{{ total_sub }} subtareas
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+                    
+                    <div class="subtareas" id="subtareas-{{ tarea.id }}">
+                        {% for subtarea in tarea.subtareas.all %}
+                        <div class="subtarea-item" data-subtarea-id="{{ subtarea.id }}">
+                            <div class="subtarea-info">
+                                <input type="checkbox" class="subtarea-checkbox" 
+                                       id="sub-{{ subtarea.id }}"
+                                       {% if subtarea.completada %}checked{% endif %}
+                                       onchange="toggleSubtarea({{ subtarea.id }}, this.checked, {{ tarea.id }}, {{ objetivo.id }}, {{ meta.id }})">
+                                <label for="sub-{{ subtarea.id }}" class="{% if subtarea.completada %}subtarea-completada{% endif %}">
+                                    {{ subtarea.nombre }}
+                                </label>
+                                <div style="display: flex; gap: 5px; font-size: 0.65rem;">
+                                    {% if subtarea.prioridad == 1 %}🔴{% elif subtarea.prioridad == 2 %}🟡{% else %}🟢{% endif %}
+                                    {% if subtarea.fecha_limite %}📅 {{ subtarea.fecha_limite|date:"d/m/Y" }}{% endif %}
+                                    {% if subtarea.hora_ejecucion %}⏰ {{ subtarea.hora_ejecucion|time:"H:i" }}{% endif %}
+                                </div>
+                            </div>
+                            <div class="subtarea-acciones">
+                                <a href="{% url 'metas:editar_subtarea' subtarea.id %}" class="btn-subtarea-editar">✏️</a>
+                                <a href="{% url 'metas:eliminar_subtarea' subtarea.id %}" class="btn-subtarea-eliminar" onclick="return confirm('¿Eliminar?')">🗑️</a>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div style="padding: 10px; color: #95a5a6; text-align: center;">No hay subtareas</div>
+                        {% endfor %}
+                        
+                        <div class="form-agregar" id="form-{{ tarea.id }}" style="display: none;">
+                            <input type="text" id="subtarea-nombre-{{ tarea.id }}" placeholder="Nueva subtarea">
+                            <button onclick="agregarSubtarea({{ tarea.id }})">Agregar</button>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state">
+                    <p>No hay tareas para este objetivo</p>
+                    <a href="{% url 'metas:crear_tarea' objetivo.id %}" style="color: #3498db;">+ Agregar primera tarea</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <p>No hay objetivos para esta meta</p>
+            <a href="{% url 'metas:crear_objetivo' meta.id %}" style="color: #3498db;">+ Agregar primer objetivo</a>
+        </div>
+        {% endfor %}
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="{% url 'metas:index' %}" class="btn-volver">← Volver a Metas</a>
+            <a href="/" class="btn-volver btn-dashboard">🏠 Dashboard</a>
+            <a href="{% url 'metas:timeline_meta' meta.id %}" class="btn-timeline" style="background: #9b59b6; color: white; padding: 8px 15px; border-radius: 20px; text-decoration: none; margin-left: 10px;">
+    📊 Ver Timeline
+</a>
+            <a href="{% url 'metas:timeline_target' meta.id %}" class="btn-timeline" style="background: #e67e22; color: white; padding: 8px 15px; border-radius: 20px; text-decoration: none; margin-left: 10px;">
+    🎯 Timeline Target
+</a>
+        </div>
+    </div>
+    
+    <div id="toast" class="toast"></div>
+    
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = isError ? '#e74c3c' : '#2ecc71';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+        
+        function toggleObjetivo(element) {
+            const content = element.nextElementSibling;
+            content.classList.toggle('visible');
+        }
+        
+        function mostrarFormSubtarea(tareaId) {
+            const form = document.getElementById(`form-${tareaId}`);
+            if (form) {
+                form.style.display = form.style.display === 'none' ? 'flex' : 'none';
+            }
+        }
+        
+        function actualizarProgresoTarea(tareaId, progreso, completadas, total) {
+            const bar = document.getElementById(`tarea-progreso-${tareaId}`);
+            const texto = document.getElementById(`tarea-progreso-texto-${tareaId}`);
+            if (bar) bar.style.width = `${progreso}%`;
+            if (texto) texto.textContent = `${completadas}/${total} subtareas`;
+        }
+        
+        function actualizarProgresoObjetivo(objetivoId, progreso) {
+            const bar = document.getElementById(`objetivo-progreso-${objetivoId}`);
+            if (bar) bar.style.width = `${progreso}%`;
+            const badge = document.querySelector(`.objetivo-card[data-objetivo-id="${objetivoId}"] .badge-progreso`);
+            if (badge) badge.textContent = `${progreso}%`;
+        }
+        
+        function actualizarProgresoMeta(progreso) {
+            const bar = document.getElementById('meta-progreso-fill');
+            const titulo = document.querySelector('.progreso-meta-titulo');
+            if (bar) {
+                bar.style.width = `${progreso}%`;
+                bar.textContent = `${progreso}%`;
+            }
+            if (titulo) titulo.textContent = `📊 Progreso de la Meta: ${progreso}%`;
+        }
+        
+        // DRAG AND DROP
+        let dragSrcElement = null;
+        let dragContainerType = null;
+        
+        async function guardarOrdenObjetivos(metaId) {
+            const objetivos = document.querySelectorAll('.objetivo-card');
+            const ordenes = [];
+            objetivos.forEach((obj, idx) => {
+                ordenes.push({ id: parseInt(obj.getAttribute('data-objetivo-id')), orden: idx });
+            });
+            try {
+                const response = await fetch('/metas/api/reordenar/objetivos/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                    body: JSON.stringify({ meta_id: metaId, ordenes: ordenes })
+                });
+                const data = await response.json();
+                if (data.success) showToast('Orden de objetivos guardado');
+            } catch (error) { console.error('Error:', error); }
+        }
+        
+        async function guardarOrdenTareas(objetivoId) {
+            const tareas = document.querySelectorAll(`.objetivo-card[data-objetivo-id="${objetivoId}"] .tarea-item`);
+            const ordenes = [];
+            tareas.forEach((tarea, idx) => {
+                ordenes.push({ id: parseInt(tarea.getAttribute('data-tarea-id')), orden: idx });
+            });
+            try {
+                const response = await fetch('/metas/api/reordenar/tareas/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                    body: JSON.stringify({ objetivo_id: objetivoId, ordenes: ordenes })
+                });
+                const data = await response.json();
+                if (data.success) showToast('Orden de tareas guardado');
+            } catch (error) { console.error('Error:', error); }
+        }
+        
+        async function guardarOrdenSubtareas(tareaId) {
+            const subtareas = document.querySelectorAll(`#subtareas-${tareaId} .subtarea-item`);
+            const ordenes = [];
+            subtareas.forEach((sub, idx) => {
+                ordenes.push({ id: parseInt(sub.getAttribute('data-subtarea-id')), orden: idx });
+            });
+            try {
+                const response = await fetch('/metas/api/reordenar/subtareas/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                    body: JSON.stringify({ tarea_id: tareaId, ordenes: ordenes })
+                });
+                const data = await response.json();
+                if (data.success) showToast('Orden de subtareas guardado');
+            } catch (error) { console.error('Error:', error); }
+        }
+        
+        function handleDragStart(e) {
+            dragSrcElement = this;
+            dragContainerType = this.parentElement;
+            e.dataTransfer.effectAllowed = 'move';
+            this.classList.add('dragging');
+        }
+        
+        function handleDragOver(e) {
+            if (e.preventDefault) e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+        
+        function handleDragEnter(e) { this.classList.add('drag-over'); }
+        function handleDragLeave(e) { this.classList.remove('drag-over'); }
+        
+        function handleDrop(e) {
+            if (e.stopPropagation) e.stopPropagation();
+            if (dragSrcElement !== this && dragContainerType === this.parentElement) {
+                const parent = this.parentNode;
+                const children = Array.from(parent.children);
+                const dragIndex = children.indexOf(dragSrcElement);
+                const dropIndex = children.indexOf(this);
+                if (dragIndex < dropIndex) {
+                    this.parentNode.insertBefore(dragSrcElement, this.nextSibling);
+                } else {
+                    this.parentNode.insertBefore(dragSrcElement, this);
+                }
+                if (this.classList.contains('objetivo-card')) {
+                    guardarOrdenObjetivos({{ meta.id }});
+                } else if (this.classList.contains('tarea-item')) {
+                    const objetivoCard = this.closest('.objetivo-card');
+                    const objetivoId = objetivoCard.getAttribute('data-objetivo-id');
+                    guardarOrdenTareas(objetivoId);
+                } else if (this.classList.contains('subtarea-item')) {
+                    const tareaItem = this.closest('.tarea-item');
+                    const tareaId = tareaItem.getAttribute('data-tarea-id');
+                    guardarOrdenSubtareas(tareaId);
+                }
+            }
+            this.classList.remove('drag-over');
+            return false;
+        }
+        
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        }
+        
+        function initDragAndDrop() {
+            document.querySelectorAll('.objetivo-card, .tarea-item, .subtarea-item').forEach(el => {
+                el.setAttribute('draggable', 'true');
+                el.addEventListener('dragstart', handleDragStart);
+                el.addEventListener('dragover', handleDragOver);
+                el.addEventListener('dragenter', handleDragEnter);
+                el.addEventListener('dragleave', handleDragLeave);
+                el.addEventListener('drop', handleDrop);
+                el.addEventListener('dragend', handleDragEnd);
+            });
+        }
+        
+        async function toggleSubtarea(subtareaId, completada, tareaId, objetivoId, metaId) {
+            const checkbox = document.getElementById(`sub-${subtareaId}`);
+            if (!checkbox) return;
+            checkbox.disabled = true;
+            try {
+                const response = await fetch('/metas/api/toggle-subtarea/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                    body: JSON.stringify({ subtarea_id: subtareaId, completada: completada })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    const label = checkbox.nextElementSibling;
+                    if (completada) {
+                        if (label) label.classList.add('subtarea-completada');
+                        showToast('✓ Subtarea completada');
+                    } else {
+                        if (label) label.classList.remove('subtarea-completada');
+                        showToast('○ Subtarea pendiente');
+                    }
+                    actualizarProgresoTarea(tareaId, data.progreso_tarea, data.completadas_subtareas, data.total_subtareas);
+                    actualizarProgresoObjetivo(objetivoId, data.progreso_objetivo);
+                    actualizarProgresoMeta(data.progreso_meta);
+                } else {
+                    showToast(data.error || 'Error', true);
+                    checkbox.checked = !completada;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Error de conexión', true);
+                checkbox.checked = !completada;
+            } finally {
+                checkbox.disabled = false;
+            }
+        }
+        
+        async function agregarSubtarea(tareaId) {
+            const input = document.getElementById(`subtarea-nombre-${tareaId}`);
+            const nombre = input ? input.value.trim() : '';
+            if (!nombre) {
+                alert('Ingrese un nombre para la subtarea');
+                return;
+            }
+            try {
+                const response = await fetch('/metas/api/agregar-subtarea/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                    body: JSON.stringify({ tarea_id: tareaId, nombre: nombre })
+                });
+                const data = await response.json();
+                if (data.success) { location.reload(); }
+                else { alert(data.error); }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al agregar subtarea');
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.objetivo-content').forEach(el => el.classList.add('visible'));
+            document.querySelectorAll('.subtareas').forEach(el => el.classList.add('visible'));
+            initDragAndDrop();
+        });
+    </script>
+</body>
+</html>

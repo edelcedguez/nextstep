@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block title %}Gastos - Next Step{% endblock %}
+
+{% block page_title %}Gastos {{ anio }}{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="p-4 border-b flex justify-between items-center">
+        <div class="flex gap-2">
+            {% for a in anos %}
+            <a href="?anio={{ a }}" 
+               class="px-3 py-1 rounded {% if anio == a %}bg-blue-600 text-white{% else %}bg-gray-200 text-gray-700 hover:bg-gray-300{% endif %}">
+                {{ a }}
+            </a>
+            {% endfor %}
+            <a href="?anio={{ anio|add:1 }}" 
+               class="px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700">
+                + Nuevo Año
+            </a>
+        </div>
+        <button onclick="abrirModalCrear()" 
+                class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+            <i class="fas fa-plus mr-2"></i>Nuevo Gasto
+        </button>
+    </div>
+    
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Método Pago</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Descripción</th>
+                    {% for mes in meses %}
+                    <th class="px-2 py-3 text-right text-xs font-medium text-gray-500 uppercase">{{ mes|slice:":3" }}</th>
+                    {% endfor %}
+                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
+                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for g in gastos %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm">{{ g.tipo.nombre }}<br><span class="text-xs text-gray-500">{{ g.tipo.icono }}</span> </td>
+                    <td class="px-4 py-3 text-sm font-medium">{{ g.item.nombre }}</td>
+                    <td class="px-4 py-3 text-sm">{{ g.metodo_pago.nombre|default:"-" }}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">{{ g.descripcion|default:"-" }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.enero|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.febrero|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.marzo|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.abril|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.mayo|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.junio|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.julio|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.agosto|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.septiembre|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.octubre|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.noviembre|floatformat:2 }}</td>
+                    <td class="px-2 py-3 text-sm text-right">${{ g.diciembre|floatformat:2 }}</td>
+                    <td class="px-4 py-3 text-sm text-right font-semibold">${{ g.total_anual|floatformat:2 }}</td>
+                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                        <button onclick="editarGasto({{ g.id }})" class="text-blue-600 hover:text-blue-800 mr-2">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <a href="{% url 'finanzas:gasto_eliminar' g.id %}?anio={{ anio }}" 
+                           class="text-red-600 hover:text-red-800"
+                           onclick="return confirm('¿Eliminar este gasto?')">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="18" class="px-4 py-8 text-center text-gray-500">
+                        No hay gastos para el año {{ anio }}. 
+                        <button onclick="abrirModalCrear()" class="text-blue-600 hover:underline">Crea uno nuevo</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot class="bg-gray-100 font-bold">
+                <tr class="border-t-2 border-gray-300">
+                    <td colspan="4" class="px-4 py-3 text-right">TOTALES</td>
+                    {% for total in totales_mensuales %}
+                    <td class="px-2 py-3 text-right bg-red-50">${{ total|floatformat:2 }}</td>
+                    {% endfor %}
+                    <td class="px-4 py-3 text-right bg-red-100">${{ total_general|floatformat:2 }}</td>
+                    <td class="px-4 py-3"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Crear/Editar Gasto -->
+<div id="gastoModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="modalTitle" class="text-xl font-bold">Nuevo Gasto</h2>
+                <button onclick="cerrarModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <form id="gastoForm" method="POST" action="{% url 'finanzas:gasto_crear' %}">
+                {% csrf_token %}
+                <input type="hidden" name="gasto_id" id="gasto_id">
+                <input type="hidden" name="anio" value="{{ anio }}">
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Tipo *</label>
+                        <select name="tipo_id" id="tipo_id" required class="w-full border rounded px-3 py-2" onchange="cargarItems()">
+                            <option value="">Seleccionar tipo</option>
+                            {% for tipo in tipos %}
+                            <option value="{{ tipo.id }}">{{ tipo.icono }} {{ tipo.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Item *</label>
+                        <select name="item_id" id="item_id" required class="w-full border rounded px-3 py-2">
+                            <option value="">Primero selecciona un tipo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Método de Pago</label>
+                        <select name="metodo_pago" id="metodo_pago" class="w-full border rounded px-3 py-2">
+                            <option value="">-- Seleccionar --</option>
+                            {% for mp in metodos_pago %}
+                            <option value="{{ mp.id }}">{{ mp.icono }} {{ mp.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Descripción</label>
+                        <input type="text" name="descripcion" id="descripcion" class="w-full border rounded px-3 py-2">
+                    </div>
+                </div>
+                
+                <h3 class="font-semibold mb-2">Gastos Mensuales</h3>
+                <div class="grid grid-cols-3 md:grid-cols-6 gap-2 mb-4">
+                    {% for mes in meses %}
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600">{{ mes }}</label>
+                        <input type="number" step="0.01" name="{{ mes|lower }}" id="{{ mes|lower }}" class="w-full border rounded px-2 py-1 text-sm">
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="cerrarModal()" class="px-4 py-2 bg-gray-300 rounded">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirModalCrear() {
+        document.getElementById('modalTitle').innerText = 'Nuevo Gasto';
+        document.getElementById('gasto_id').value = '';
+        document.getElementById('tipo_id').value = '';
+        document.getElementById('item_id').innerHTML = '<option value="">Primero selecciona un tipo</option>';
+        document.getElementById('metodo_pago').value = '';
+        document.getElementById('descripcion').value = '';
+        const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 
+                       'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        meses.forEach(mes => {
+            const input = document.getElementById(mes);
+            if (input) input.value = '';
+        });
+        document.getElementById('gastoForm').action = "{% url 'finanzas:gasto_crear' %}";
+        document.getElementById('gastoModal').style.display = 'flex';
+    }
+    
+    function cargarItems() {
+        const tipoId = document.getElementById('tipo_id').value;
+        const itemSelect = document.getElementById('item_id');
+        
+        if (!tipoId) {
+            itemSelect.innerHTML = '<option value="">Primero selecciona un tipo</option>';
+            return;
+        }
+        
+        fetch(`/finanzas/api/items-por-tipo/?tipo_id=${tipoId}`)
+            .then(response => response.json())
+            .then(data => {
+                itemSelect.innerHTML = '<option value="">Seleccionar item</option>';
+                data.items.forEach(item => {
+                    itemSelect.innerHTML += `<option value="${item.id}">${item.nombre}</option>`;
+                });
+            });
+    }
+    
+    function editarGasto(id) {
+        fetch(`/finanzas/gastos/editar/${id}/`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('modalTitle').innerText = 'Editar Gasto';
+                document.getElementById('gasto_id').value = data.id;
+                document.getElementById('tipo_id').value = data.tipo_id;
+                document.getElementById('metodo_pago').value = data.metodo_pago_id || '';
+                document.getElementById('descripcion').value = data.descripcion;
+                
+                setTimeout(() => {
+                    cargarItems();
+                    setTimeout(() => {
+                        document.getElementById('item_id').value = data.item_id;
+                    }, 100);
+                }, 100);
+                
+                const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 
+                               'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+                meses.forEach(mes => {
+                    const input = document.getElementById(mes);
+                    if (input) input.value = data[mes];
+                });
+                
+                document.getElementById('gastoForm').action = `/finanzas/gastos/editar/${id}/`;
+                document.getElementById('gastoModal').style.display = 'flex';
+            });
+    }
+    
+    function cerrarModal() {
+        document.getElementById('gastoModal').style.display = 'none';
+    }
+</script>
+{% endblock %}

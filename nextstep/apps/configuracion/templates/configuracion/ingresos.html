@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+
+{% block title %}Ingresos - Next Step{% endblock %}
+
+{% block page_title %}Configuración de Ingresos{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Selector de año -->
+    <div class="bg-white rounded-lg shadow p-4 flex justify-between items-center">
+        <div class="flex gap-2">
+            {% for a in anos %}
+            <a href="?anio={{ a }}" 
+               class="px-4 py-2 rounded-lg transition {% if anio == a %}bg-blue-600 text-white{% else %}bg-gray-200 text-gray-700 hover:bg-gray-300{% endif %}">
+                {{ a }}
+            </a>
+            {% endfor %}
+        </div>
+        <div class="text-sm text-gray-500">
+            Total Anual: <span class="font-bold text-green-600">${{ total_anual|floatformat:2 }}</span>
+        </div>
+    </div>
+    
+    <!-- Tarjetas de resumen -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-lg shadow p-4 text-white">
+            <p class="text-sm opacity-90">Ingreso Fijo Mensual</p>
+            <p class="text-2xl font-bold">${{ datos_fijos.0|floatformat:2 }}</p>
+            <p class="text-xs opacity-75 mt-1">Valor mensual fijo</p>
+        </div>
+        <div class="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-lg shadow p-4 text-white">
+            <p class="text-sm opacity-90">Overtime (Extra)</p>
+            <p class="text-2xl font-bold">${{ ingresos_overtime.total_anual|default:0|floatformat:2 }}</p>
+            <p class="text-xs opacity-75 mt-1">Total anual</p>
+        </div>
+        <div class="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg shadow p-4 text-white">
+            <p class="text-sm opacity-90">Bonos</p>
+            <p class="text-2xl font-bold">${{ ingresos_bonos.total_anual|default:0|floatformat:2 }}</p>
+            <p class="text-xs opacity-75 mt-1">Total anual</p>
+        </div>
+        <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg shadow p-4 text-white">
+            <p class="text-sm opacity-90">Otros Ingresos</p>
+            <p class="text-2xl font-bold">${{ ingresos_otros.total_anual|default:0|floatformat:2 }}</p>
+            <p class="text-xs opacity-75 mt-1">Total anual</p>
+        </div>
+    </div>
+    
+    <!-- Formulario Ingreso Fijo -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="bg-green-50 px-6 py-4 border-b border-green-200">
+            <h2 class="text-xl font-semibold text-green-800">
+                <i class="fas fa-chart-line mr-2"></i>Ingreso Fijo Mensual
+            </h2>
+            <p class="text-sm text-green-600 mt-1">Define tu ingreso fijo mensual (se aplica igual para todos los meses)</p>
+        </div>
+        <form method="POST" action="{% url 'configuracion:ingreso_guardar' %}">
+            {% csrf_token %}
+            <input type="hidden" name="anio" value="{{ anio }}">
+            <input type="hidden" name="tipo" value="FIJO">
+            
+            <div class="p-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Monto Mensual Fijo</label>
+                    <input type="number" step="0.01" name="enero" 
+                           value="{{ datos_fijos.0|floatformat:2 }}" 
+                           class="w-64 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500">
+                    <p class="text-xs text-gray-500 mt-1">Este valor se aplicará a todos los meses</p>
+                </div>
+                
+                <div class="flex justify-end mt-4">
+                    <button type="submit" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700">
+                        <i class="fas fa-save mr-2"></i>Guardar Ingreso Fijo
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Formulario Overtime -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="bg-yellow-50 px-6 py-4 border-b border-yellow-200">
+            <h2 class="text-xl font-semibold text-yellow-800">
+                <i class="fas fa-clock mr-2"></i>Overtime / Horas Extras
+            </h2>
+            <p class="text-sm text-yellow-600 mt-1">Registra ingresos adicionales por horas extras por mes</p>
+        </div>
+        <form method="POST" action="{% url 'configuracion:ingreso_guardar' %}">
+            {% csrf_token %}
+            <input type="hidden" name="anio" value="{{ anio }}">
+            <input type="hidden" name="tipo" value="OVERTIME">
+            
+            <div class="p-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {% for mes in meses %}
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">{{ mes }}</label>
+                        <input type="number" step="0.01" name="{{ mes|lower }}" 
+                               value="{{ datos_overtime|slice:forloop.counter0|first|floatformat:2 }}" 
+                               class="w-full border rounded px-2 py-1 text-sm">
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="flex justify-end mt-4">
+                    <button type="submit" class="bg-yellow-600 text-white px-6 py-2 rounded-lg hover:bg-yellow-700">
+                        <i class="fas fa-save mr-2"></i>Guardar Overtime
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Formulario Bonos -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="bg-purple-50 px-6 py-4 border-b border-purple-200">
+            <h2 class="text-xl font-semibold text-purple-800">
+                <i class="fas fa-gift mr-2"></i>Bonos
+            </h2>
+            <p class="text-sm text-purple-600 mt-1">Registra bonos o ingresos extraordinarios por mes</p>
+        </div>
+        <form method="POST" action="{% url 'configuracion:ingreso_guardar' %}">
+            {% csrf_token %}
+            <input type="hidden" name="anio" value="{{ anio }}">
+            <input type="hidden" name="tipo" value="BONO">
+            
+            <div class="p-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {% for mes in meses %}
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">{{ mes }}</label>
+                        <input type="number" step="0.01" name="{{ mes|lower }}" 
+                               value="{{ datos_bonos|slice:forloop.counter0|first|floatformat:2 }}" 
+                               class="w-full border rounded px-2 py-1 text-sm">
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="flex justify-end mt-4">
+                    <button type="submit" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700">
+                        <i class="fas fa-save mr-2"></i>Guardar Bonos
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Formulario Otros Ingresos -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="bg-blue-50 px-6 py-4 border-b border-blue-200">
+            <h2 class="text-xl font-semibold text-blue-800">
+                <i class="fas fa-plus-circle mr-2"></i>Otros Ingresos
+            </h2>
+            <p class="text-sm text-blue-600 mt-1">Registra otros ingresos adicionales por mes</p>
+        </div>
+        <form method="POST" action="{% url 'configuracion:ingreso_guardar' %}">
+            {% csrf_token %}
+            <input type="hidden" name="anio" value="{{ anio }}">
+            <input type="hidden" name="tipo" value="OTROS">
+            
+            <div class="p-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {% for mes in meses %}
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">{{ mes }}</label>
+                        <input type="number" step="0.01" name="{{ mes|lower }}" 
+                               value="{{ datos_otros|slice:forloop.counter0|first|floatformat:2 }}" 
+                               class="w-full border rounded px-2 py-1 text-sm">
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="flex justify-end mt-4">
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-save mr-2"></i>Guardar Otros Ingresos
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Tabla resumen -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="bg-gray-50 px-6 py-4 border-b">
+            <h2 class="text-xl font-semibold text-gray-800">📊 Resumen de Ingresos {{ anio }}</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mes</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Fijo</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Overtime</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Bonos</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Otros</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for mes in meses %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 text-sm font-medium">{{ mes }}</td>
+                        <td class="px-4 py-3 text-sm text-right">${{ datos_fijos|slice:forloop.counter0|first|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-sm text-right">${{ datos_overtime|slice:forloop.counter0|first|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-sm text-right">${{ datos_bonos|slice:forloop.counter0|first|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-sm text-right">${{ datos_otros|slice:forloop.counter0|first|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-sm text-right font-bold">${{ totales_mensuales|slice:forloop.counter0|first|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-gray-100 font-bold">
+                    <tr class="border-t-2 border-gray-300">
+                        <td class="px-4 py-3">TOTAL</td>
+                        <td class="px-4 py-3 text-right">${{ ingresos_fijos.total_anual|default:0|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right">${{ ingresos_overtime.total_anual|default:0|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right">${{ ingresos_bonos.total_anual|default:0|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right">${{ ingresos_otros.total_anual|default:0|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right">${{ total_anual|floatformat:2 }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
